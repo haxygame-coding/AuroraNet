@@ -1,76 +1,74 @@
-# Guides AuroraNet
+# AuroraNet Guides
 
-Documentation pratique pour installer, rejoindre et exploiter AuroraNet.
-Elle décrit la version **0.71.6** (novembre 2026) et le dépôt
-`haxygame-coding/AuroraNet`.
+Practical documentation for installing, joining, and operating AuroraNet.
+It describes version **0.71.6** (November 2026) and the
+`haxygame-coding/AuroraNet` repository.
 
-AuroraNet est un réseau overlay basé sur WireGuard : un serveur de management
-(distribué en Docker) coordonne des pairs, qui se parlent ensuite directement en
-P2P ou via un relais. Le client est **en ligne de commande uniquement** : aucun
-GUI n'est livré.
+AuroraNet is a WireGuard-based overlay network: a management server
+(distributed as Docker images) coordinates peers, which then talk directly
+peer-to-peer or through a relay. The client is **command-line only**: no GUI is
+shipped.
 
-## Par où commencer ?
+## Where to start
 
-| Objectif | Guide |
+| Goal | Guide |
 | --- | --- |
-| Héberger le serveur (DNS, TLS, Docker, sauvegardes) | [Serveur auto-hébergé](01-serveur.md) |
-| Installer le client sur Debian, Ubuntu, Arch ou une autre distribution | [Client Linux](02-linux.md) |
-| Installer le client sur Windows 10/11 | [Client Windows](03-windows.md) |
-| Enrôler une machine dans un réseau avec une setup key | [Rejoindre un réseau](04-rejoindre-un-reseau.md) |
-| Comprendre les fichiers de config, variables et options | [Configuration du client](05-configuration-client.md) |
-| Diagnostiquer un problème | [Dépannage](06-depannage.md) |
+| Host the server (DNS, TLS, Docker, backups) | [Self-hosted server](01-server.md) |
+| Install the client on Debian, Ubuntu, Arch, or another distribution | [Linux client](02-linux.md) |
+| Install the client on Windows 10/11 | [Windows client](03-windows.md) |
+| Enroll a machine in a network with a setup key | [Join a network](04-join-a-network.md) |
+| Understand configuration files, variables, and options | [Client configuration](05-client-configuration.md) |
+| Diagnose a problem | [Troubleshooting](06-troubleshooting.md) |
 
-Parcours type :
+Typical path:
 
-1. Installer le serveur et créer le premier compte administrateur.
-2. Créer une **setup key** dans le dashboard.
-3. Installer le client sur la machine à connecter.
-4. Lancer `auroranet up` avec l'URL de management et la setup key.
-5. Vérifier la présence du pair dans le dashboard, puis appliquer les politiques
-   d'accès.
+1. Install the server and create the first administrator account.
+2. Create a **setup key** in the dashboard.
+3. Install the client on the machine to connect.
+4. Run `auroranet up` with the management URL and the setup key.
+5. Check that the peer appears in the dashboard, then apply access policies.
 
-## Plateformes supportées
+## Supported platforms
 
-| Plateforme | Architecture | Artefact |
+| Platform | Architecture | Artifact |
 | --- | --- | --- |
-| Linux — Debian/Ubuntu | amd64 | `.deb` |
-| Linux — Arch | x86_64 | `.pkg.tar.zst` |
-| Linux — autres distributions | amd64, arm64, 386 | `.tar.gz` |
+| Linux: Debian/Ubuntu | amd64 | `.deb` |
+| Linux: Arch | x86_64 | `.pkg.tar.zst` |
+| Linux: other distributions | amd64, arm64, 386 | `.tar.gz` |
 | Windows 10/11 | x64 | `.msi` |
-| Serveur | linux/amd64 | images Docker GHCR |
+| Server | linux/amd64 | Docker images on GHCR |
 
-Ne sont **pas** supportés : macOS, FreeBSD, Linux armv6/armv7, Windows ARM et
-les interfaces graphiques de bureau. Le script `install.sh` refuse explicitement
-ces systèmes.
+The following are **not** supported: macOS, FreeBSD, Linux armv6/armv7, Windows
+on ARM, and desktop graphical interfaces. The `install.sh` script explicitly
+refuses those systems.
 
-## Conventions utilisées dans les guides
+## Conventions used in these guides
 
-- `<DOMAINE>` : le nom public du serveur, par exemple
-  `vpn.dev.aurora-net.org`.
-- `<CLE>` : la setup key copiée depuis le dashboard.
-- Les commandes Linux sont à lancer en `root` ou précédées de `sudo`.
-- Les commandes Windows sont à lancer dans **PowerShell en administrateur**.
-- Les chemins et noms de service indiqués correspondent aux paquets officiels.
-  Si vous avez installé le binaire manuellement, adaptez `/usr/local/bin`.
+- `<DOMAIN>`: the public name of the server, for example
+  `vpn.example.com`.
+- `<KEY>`: the setup key copied from the dashboard.
+- Linux commands are run as `root` or prefixed with `sudo`.
+- Windows commands are run in **administrator PowerShell**.
+- The paths and service names listed match the official packages. If you
+  installed the binary manually, adjust `/usr/local/bin`.
 
-## Avertissements connus
+## Known caveats
 
-- Le MSI Windows n'est **pas signé Authenticode** : SmartScreen affiche un
-  avertissement. Vérifiez les sommes SHA-256 et la signature GPG de la release.
-- Le client utilise par défaut `https://api.aurora-net.org`. Tant que ce nom ne
-  résout pas vers votre serveur, passez **toujours** `--management-url`.
-- Les archives `.tar.gz` du client sont produites par le pipeline de release :
-  vérifiez leur présence dans les assets de la version téléchargée. Les paquets
-  `.deb`, Arch et le MSI de la 0.71.6 sont, eux, publiés.
-- Le script `release_files/install.sh` est un héritage : sur Debian/Ubuntu il
-  configure encore un dépôt `pkgs.netbird.io` et tente d'installer une UI qui
-  n'est plus publiée. Préférez les artefacts de release décrits dans ces guides.
+- The Windows MSI is **not Authenticode-signed**: SmartScreen shows a warning.
+  Verify the SHA-256 checksums and the release GPG signature.
+- The client defaults to `https://api.aurora-net.org`. As long as that name does
+  not resolve to your server, always pass `--management-url`.
+- The `.tar.gz` client archives are produced by the release pipeline: check that
+  they are present in the assets of the version you downloaded. The `.deb`,
+  Arch package, and MSI for 0.71.6 are published.
+- `release_files/install.sh` is legacy: on Debian/Ubuntu it still configures a
+  `pkgs.netbird.io` repository and tries to install a UI that is no longer
+  published. Prefer the release artifacts described in these guides.
 
-## Documentation complémentaire
+## Related documentation
 
-- [`packaging/README.md`](../../packaging/README.md) : matrice des artefacts et
-  installation résumée.
-- [`docs/agent-networks/`](../agent-networks/) : fonctionnement des réseaux
-  d'agents.
-- Le dashboard expose aussi une page **Setup Keys** et une page **Peers** qui
-  restent la référence pour l'état réel du réseau.
+- [`packaging/README.md`](../../packaging/README.md): artifact matrix and
+  installation summary.
+- [`docs/agent-networks/`](../agent-networks/): how agent networks work.
+- The dashboard also exposes **Setup Keys** and **Peers** pages, which remain
+  the reference for the actual state of the network.

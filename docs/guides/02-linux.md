@@ -1,32 +1,32 @@
-# Client Linux
+# Linux client
 
-Le client AuroraNet installe un binaire `auroranet`, un démon local et, via le
-paquet, un service systemd. Il n'y a pas d'interface graphique.
+The AuroraNet client installs an `auroranet` binary, a local daemon, and, through
+the package, a systemd service. There is no graphical interface.
 
-## Plateformes couvertes
+## Covered platforms
 
-| Distribution | Architecture | Artefact |
+| Distribution | Architecture | Artifact |
 | --- | --- | --- |
 | Debian / Ubuntu | amd64 | `auroranet_<VERSION>_amd64.deb` |
 | Arch Linux | x86_64 | `auroranet-<VERSION>-1-x86_64.pkg.tar.zst` |
-| Autres distributions | amd64, arm64, 386 | `auroranet_<VERSION>_linux_<ARCH>.tar.gz` |
+| Other distributions | amd64, arm64, 386 | `auroranet_<VERSION>_linux_<ARCH>.tar.gz` |
 
-macOS, FreeBSD et Linux armv6/armv7 ne sont pas supportés.
+macOS, FreeBSD, and Linux armv6/armv7 are not supported.
 
-## Prérequis
+## Prerequisites
 
-- Noyau avec TUN activé (`/dev/net/tun`).
-- systemd pour le service (ou lancer le démon manuellement).
-- Accès `root` / `sudo`.
-- Sortie réseau autorisée vers le serveur sur **443/tcp** et **3478/udp**.
+- A kernel with TUN enabled (`/dev/net/tun`).
+- systemd for the service (or run the daemon manually).
+- `root` / `sudo` access.
+- Outbound network access to the server on **443/tcp** and **3478/udp**.
 
-Vérifiez TUN :
+Check TUN:
 
 ```bash
 ls -l /dev/net/tun
 ```
 
-Si le fichier n'existe pas, chargez le module :
+If the file does not exist, load the module:
 
 ```bash
 sudo modprobe tun
@@ -36,13 +36,13 @@ sudo modprobe tun
 
 ### Debian / Ubuntu
 
-Téléchargez le `.deb` depuis la release GitHub, puis :
+Download the `.deb` from the GitHub release, then:
 
 ```bash
 sudo apt install ./auroranet_0.71.6_amd64.deb
 ```
 
-Le post-installation enregistre et démarre le service `auroranet`.
+The post-install script registers and starts the `auroranet` service.
 
 ### Arch Linux
 
@@ -50,9 +50,9 @@ Le post-installation enregistre et démarre le service `auroranet`.
 sudo pacman -U auroranet-0.71.6-1-x86_64.pkg.tar.zst
 ```
 
-Le hook `post_install` installe et démarre le service.
+The `post_install` hook installs and starts the service.
 
-### Archive binaire (autres distributions)
+### Binary archive (other distributions)
 
 ```bash
 tar -xzf auroranet_0.71.6_linux_amd64.tar.gz
@@ -61,91 +61,91 @@ sudo auroranet service install
 sudo auroranet service start
 ```
 
-Remplacez `amd64` par `arm64` ou `386` selon la machine. Les archives `.tar.gz`
-sont générées par le pipeline de release : si elles ne sont pas présentes dans
-les assets de la version visée, utilisez le `.deb`, le paquet Arch ou attendez
-la release suivante.
+Replace `amd64` with `arm64` or `386` for the target machine. The `.tar.gz`
+archives are produced by the release pipeline: if they are missing from the
+assets of the version you want, use the `.deb`, the Arch package, or wait for the
+next release.
 
-> **Script `install.sh` historique** : sur Debian/Ubuntu, il ajoute encore le
-> dépôt `pkgs.netbird.io` et tente d'installer une UI qui n'est plus publiée.
-> Préférez les artefacts ci-dessus. Si vous devez vraiment l'utiliser, forcez
-> l'installation binaire et désactivez l'UI :
+> **Legacy `install.sh` script**: on Debian/Ubuntu it still adds the
+> `pkgs.netbird.io` repository and tries to install a UI that is no longer
+> published. Prefer the artifacts above. If you really need it, force the binary
+> install and disable the UI:
 > `USE_BIN_INSTALL=true SKIP_UI_APP=true ... ./install.sh`.
 
-## Vérifier l'installation
+## Verify the installation
 
 ```bash
 auroranet version
 systemctl status auroranet
 ```
 
-Emplacements par défaut :
+Default locations:
 
-| Élément | Chemin |
+| Item | Path |
 | --- | --- |
-| Binaire | `/usr/bin/auroranet` (paquet) ou `/usr/local/bin/auroranet` |
+| Binary | `/usr/bin/auroranet` (package) or `/usr/local/bin/auroranet` |
 | Configuration | `/etc/auroranet/config.json` |
 | Logs | `/var/log/auroranet/client.log` |
-| Socket du démon | `/var/run/auroranet.sock` |
+| Daemon socket | `/var/run/auroranet.sock` |
 | Service | `auroranet.service` |
 
-Le service est de type `simple` et redémarre en cas d'échec
-(`Restart=on-failure`). Son unité est fournie dans
-`release_files/systemd/auroranet@.service` pour les installations multi-profils.
+The service is of type `simple` and restarts on failure
+(`Restart=on-failure`). Its unit is provided in
+`release_files/systemd/auroranet@.service` for multi-profile installations.
 
-## Rejoindre un réseau
+## Join a network
 
 ```bash
 sudo auroranet up \
-  --management-url https://vpn.dev.aurora-net.org \
-  --setup-key <CLE>
+  --management-url https://vpn.example.com \
+  --setup-key <KEY>
 ```
 
-`--management-url` est indispensable tant que le défaut compilé
-(`https://api.aurora-net.org`) ne pointe pas vers votre serveur.
+`--management-url` is required as long as the compiled default
+(`https://api.aurora-net.org`) does not point to your server.
 
-Variantes utiles :
+Useful variants:
 
 ```bash
-# Nom d'hôte personnalisé
-sudo auroranet up -m https://vpn.dev.aurora-net.org -k <CLE> --hostname serveur-web
+# Custom hostname
+sudo auroranet up -m https://vpn.example.com -k <KEY> --hostname web-server
 
-# Clé lue depuis un fichier (évite l'historique du shell)
-sudo auroranet up -m https://vpn.dev.aurora-net.org --setup-key-file /root/aurora.key
+# Key read from a file (keeps it out of shell history)
+sudo auroranet up -m https://vpn.example.com --setup-key-file /root/aurora.key
 
-# Connexion SSO dans le navigateur, sans setup key
-sudo auroranet up -m https://vpn.dev.aurora-net.org
+# Browser SSO login, no setup key
+sudo auroranet up -m https://vpn.example.com
 
-# Machine sans navigateur ou sans affichage
-sudo auroranet up -m https://vpn.dev.aurora-net.org --no-browser
-# ou afficher un QR code à scanner
-sudo auroranet up -m https://vpn.dev.aurora-net.org --qr
+# Machine without a browser or display
+sudo auroranet up -m https://vpn.example.com --no-browser
+# or print a QR code to scan
+sudo auroranet up -m https://vpn.example.com --qr
 ```
 
-Le détail du processus d'enrôlement est dans
-[Rejoindre un réseau](04-rejoindre-un-reseau.md).
+The enrollment process is detailed in
+[Join a network](04-join-a-network.md).
 
-## État et diagnostic
+## Status and diagnostics
 
 ```bash
-auroranet status              # résumé management / signal / pairs
-auroranet status -d           # détail
+auroranet status              # management / signal / peers summary
+auroranet status -d           # detailed output
 auroranet status -j           # JSON
 auroranet status --check ready
-auroranet networks            # réseaux et routes proposés par le serveur
+auroranet networks            # networks and routes advertised by the server
 ```
 
-`auroranet status --check ready` renvoie un code de sortie 0 si le pair est
-prêt, ce qui est pratique en script ou en healthcheck.
+`auroranet status --check ready` exits with code 0 when the peer is ready, which
+is convenient in scripts and health checks.
 
-Logs :
+Logs:
 
 ```bash
 sudo journalctl -u auroranet -f
 sudo tail -f /var/log/auroranet/client.log
 ```
 
-## Gérer le service
+## Manage the service
 
 ```bash
 sudo systemctl start auroranet
@@ -155,21 +155,20 @@ sudo systemctl disable auroranet
 sudo auroranet service status
 ```
 
-Le démon conserve la configuration et se reconnecte au démarrage. Pour empêcher
-la reconnexion automatique, utilisez `--disable-auto-connect` lors du `up`, ou
+The daemon keeps its configuration and reconnects at startup. To prevent
+automatic reconnection, use `--disable-auto-connect` during `up`, or
 `auroranet down`.
 
-## Mettre à jour
+## Update
 
-- **Debian/Ubuntu** : téléchargez le nouveau `.deb` puis
+- **Debian/Ubuntu**: download the new `.deb`, then
   `sudo apt install ./auroranet_<VERSION>_amd64.deb`.
-- **Arch** : `sudo pacman -U auroranet-<VERSION>-1-x86_64.pkg.tar.zst`.
-- **Archive** : remplacez le binaire, puis
-  `sudo auroranet service restart`.
+- **Arch**: `sudo pacman -U auroranet-<VERSION>-1-x86_64.pkg.tar.zst`.
+- **Archive**: replace the binary, then `sudo auroranet service restart`.
 
-Après mise à jour, vérifiez `auroranet version` et `auroranet status`.
+After updating, check `auroranet version` and `auroranet status`.
 
-## Désinstaller
+## Uninstall
 
 ```bash
 # Debian / Ubuntu
@@ -178,26 +177,26 @@ sudo apt remove auroranet
 # Arch
 sudo pacman -R auroranet
 
-# Archive binaire
+# Binary archive
 sudo auroranet service stop
 sudo auroranet service uninstall
 sudo rm /usr/local/bin/auroranet
 ```
 
-La configuration et les logs peuvent rester dans `/etc/auroranet` et
-`/var/log/auroranet`. Supprimez-les manuellement si vous ne voulez pas les
-réutiliser.
+Configuration and logs may remain in `/etc/auroranet` and `/var/log/auroranet`.
+Delete them manually if you do not want to reuse them.
 
-## Cas particuliers
+## Special cases
 
-- **Serveur sans GUI** : tout fonctionne en SSH ; utilisez `--no-browser` ou
-  `--qr` pour le SSO.
-- **Plusieurs réseaux** : les profils permettent de garder plusieurs
-  configurations (`auroranet profile --help`).
-- **Port WireGuard occupé** : changez le port local avec `--wireguard-port`.
-- **MTU / PMTU** : si certains flux TCP se bloquent, testez `--mtu 1280`.
-- **DNS système** : AuroraNet peut modifier la résolution ; en cas de conflit,
-  voir [Dépannage](06-depannage.md).
+- **Headless server**: everything works over SSH; use `--no-browser` or `--qr`
+  for SSO.
+- **Multiple networks**: profiles keep several configurations
+  (`auroranet profile --help`).
+- **WireGuard port already in use**: change the local port with
+  `--wireguard-port`.
+- **MTU / PMTU**: if some TCP streams stall, try `--mtu 1280`.
+- **System DNS**: AuroraNet may change name resolution; on conflicts, see
+  [Troubleshooting](06-troubleshooting.md).
 
-Pour les options détaillées, voir
-[Configuration du client](05-configuration-client.md).
+For detailed options, see
+[Client configuration](05-client-configuration.md).

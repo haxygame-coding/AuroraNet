@@ -1,57 +1,57 @@
-# Client Windows
+# Windows client
 
-Le client Windows est un MSI **x64** pour Windows 10 et Windows 11. Il installe
-le binaire, `wintun.dll` et un service Windows. Il n'y a ni GUI ni icône de
-notification : tout se pilote en PowerShell.
+The Windows client is an **x64** MSI for Windows 10 and Windows 11. It installs
+the binary, `wintun.dll`, and a Windows service. There is no GUI and no
+notification-tray icon: everything is driven from PowerShell.
 
-Windows ARM, Windows 7/8 et l'architecture x86 ne sont pas supportés.
+Windows on ARM, Windows 7/8, and the x86 architecture are not supported.
 
-## Télécharger
+## Download
 
-Depuis la release GitHub, prenez :
+From the GitHub release, take:
 
 ```text
 auroranet_0.71.6_windows_amd64.msi
 ```
 
-Vérifiez si possible `SHA256SUMS` et sa signature GPG avant installation.
+Verify `SHA256SUMS` and its GPG signature before installing when possible.
 
-## Installer
+## Install
 
-1. Double-cliquez sur le MSI.
-2. SmartScreen affiche un avertissement car le MSI n'est **pas signé
-   Authenticode** : **More info** → **Run anyway**.
-3. L'installation est `perMachine` : elle nécessite les droits administrateur.
-4. Le service **AuroraNet** est créé en démarrage automatique et lancé
-   immédiatement.
+1. Double-click the MSI.
+2. SmartScreen shows a warning because the MSI is **not Authenticode-signed**:
+   **More info** → **Run anyway**.
+3. Installation is `perMachine`: administrator rights are required.
+4. The **AuroraNet** service is created with automatic startup and started
+   immediately.
 
-Contenu installé :
+Installed content:
 
-| Élément | Emplacement |
+| Item | Location |
 | --- | --- |
-| Binaire | `C:\Program Files\AuroraNet\auroranet.exe` |
-| Pilote TUN | `C:\Program Files\AuroraNet\wintun.dll` |
+| Binary | `C:\Program Files\AuroraNet\auroranet.exe` |
+| TUN driver | `C:\Program Files\AuroraNet\wintun.dll` |
 | Configuration | `C:\ProgramData\AuroraNet\config.json` |
 | Logs | `C:\ProgramData\AuroraNet\client.log` |
-| Service | `AuroraNet` (LocalSystem, démarrage automatique) |
+| Service | `AuroraNet` (LocalSystem, automatic startup) |
 
-Le service est lancé avec :
+The service is started with:
 
 ```text
 service run config C:\ProgramData\AuroraNet\config.json log-level info
 ```
 
-## Le binaire n'est pas dans le PATH
+## The binary is not on PATH
 
-Le MSI n'ajoute pas `C:\Program Files\AuroraNet` au `PATH`. Deux options :
+The MSI does not add `C:\Program Files\AuroraNet` to `PATH`. Two options:
 
-**Option A — utiliser le chemin complet** dans chaque commande :
+**Option A: use the full path** in every command:
 
 ```powershell
 & "C:\Program Files\AuroraNet\auroranet.exe" version
 ```
 
-**Option B — ajouter le dossier au PATH** (une fois, en admin) :
+**Option B: add the directory to PATH** (once, as administrator):
 
 ```powershell
 [Environment]::SetEnvironmentVariable(
@@ -61,33 +61,33 @@ Le MSI n'ajoute pas `C:\Program Files\AuroraNet` au `PATH`. Deux options :
 )
 ```
 
-Fermez puis rouvrez PowerShell. `auroranet` sera alors reconnu.
+Close and reopen PowerShell. `auroranet` is then recognized.
 
-## Rejoindre un réseau
+## Join a network
 
-Ouvrez **PowerShell en administrateur** :
+Open **administrator PowerShell**:
 
 ```powershell
 auroranet up `
-  --management-url https://vpn.dev.aurora-net.org `
-  --setup-key <CLE>
+  --management-url https://vpn.example.com `
+  --setup-key <KEY>
 ```
 
-Ou avec le chemin complet :
+Or with the full path:
 
 ```powershell
 & "C:\Program Files\AuroraNet\auroranet.exe" up `
-  --management-url https://vpn.dev.aurora-net.org `
-  --setup-key <CLE>
+  --management-url https://vpn.example.com `
+  --setup-key <KEY>
 ```
 
-Si `auroranet` n'est pas reconnu, c'est que le PATH n'a pas été mis à jour :
-rouvrez le terminal ou utilisez le chemin complet.
+If `auroranet` is not recognized, PATH has not been refreshed: reopen the
+terminal or use the full path.
 
-L'option `--management-url` est obligatoire tant que le défaut compilé
-(`https://api.aurora-net.org`) ne résout pas vers votre serveur.
+The `--management-url` option is required as long as the compiled default
+(`https://api.aurora-net.org`) does not resolve to your server.
 
-## Vérifier
+## Verify
 
 ```powershell
 auroranet status
@@ -95,20 +95,19 @@ auroranet status -d
 Get-Service AuroraNet
 ```
 
-Résultat attendu : `Management: Connected`, `Signal: Connected`, et une adresse
-overlay `100.x.y.z` pour le pair.
+Expected result: `Management: Connected`, `Signal: Connected`, and an overlay
+address `100.x.y.z` for the peer.
 
-Si le service ne démarre pas :
+If the service does not start:
 
 ```powershell
 Get-Service AuroraNet | Format-List *
 Get-EventLog -LogName Application -Source AuroraNet -Newest 20
 ```
 
-Les logs applicatifs sont aussi dans
-`C:\ProgramData\AuroraNet\client.log`.
+Application logs are also in `C:\ProgramData\AuroraNet\client.log`.
 
-## Gérer le service
+## Manage the service
 
 ```powershell
 Get-Service AuroraNet
@@ -117,52 +116,51 @@ Stop-Service AuroraNet
 Restart-Service AuroraNet
 ```
 
-Après un redémarrage de Windows, le service repart automatiquement et le client
-se reconnecte avec la configuration enregistrée. Pour désactiver ce comportement,
-utilisez `--disable-auto-connect` lors du `up`, ou `auroranet down`.
+After a Windows restart, the service starts automatically and the client
+reconnects with the saved configuration. To disable this behavior, use
+`--disable-auto-connect` during `up`, or `auroranet down`.
 
-## Mettre à jour
+## Update
 
-Installez le MSI de la nouvelle version par-dessus l'existante : le
-`UpgradeCode` est stable, donc Windows effectue une mise à jour en place et
-conserve `C:\ProgramData\AuroraNet\config.json`.
+Install the MSI of the new version over the existing one: the `UpgradeCode` is
+stable, so Windows performs an in-place upgrade and keeps
+`C:\ProgramData\AuroraNet\config.json`.
 
-Après installation :
+After installation:
 
 ```powershell
 auroranet version
 auroranet status
 ```
 
-Il n'y a pas de mise à jour automatique intégrée au MSI : téléchargez la nouvelle
-version depuis les releases.
+The MSI has no built-in automatic update: download the new version from the
+releases.
 
-## Désinstaller
+## Uninstall
 
-1. **Paramètres → Applications → Applications installées → AuroraNet →
-   Désinstaller**.
-2. Le service est arrêté et supprimé par le MSI.
-3. Le dossier `C:\ProgramData\AuroraNet` (configuration et logs) n'est pas
-   supprimé automatiquement. Effacez-le manuellement si nécessaire :
+1. **Settings → Apps → Installed apps → AuroraNet → Uninstall**.
+2. The MSI stops and removes the service.
+3. The `C:\ProgramData\AuroraNet` directory (configuration and logs) is not
+   removed automatically. Delete it manually if needed:
 
 ```powershell
 Remove-Item -Recurse -Force "C:\ProgramData\AuroraNet"
 ```
 
-## Limitations et précautions
+## Limitations and precautions
 
-- **Pas de GUI** : aucune icône de tray, aucun installeur graphique de réseau.
-  Utilisez la CLI et le dashboard.
-- **MSI non signé** : distribuez-le avec son empreinte SHA-256 et sa signature
-  GPG ; SmartScreen restera affiché.
-- **Antivirus / EDR** : certains produits inspectent le pilote Wintun. Autorisez
-  `auroranet.exe` et le service si nécessaire.
-- **Horloge** : une horloge Windows décalée casse TLS et l'authentification.
-  Activez la synchronisation automatique.
-- **Réseaux d'entreprise** : un proxy TLS qui intercepte le trafic peut faire
-  échouer la connexion au management. Ajoutez le certificat racine de
-  l'entreprise au magasin Windows, ou utilisez un réseau non filtré.
+- **No GUI**: no tray icon and no graphical network installer. Use the CLI and
+  the dashboard.
+- **Unsigned MSI**: distribute it with its SHA-256 checksum and GPG signature;
+  SmartScreen will still appear.
+- **Antivirus / EDR**: some products inspect the Wintun driver. Allow
+  `auroranet.exe` and the service if necessary.
+- **Clock**: a skewed Windows clock breaks TLS and authentication. Enable
+  automatic time synchronization.
+- **Corporate networks**: a TLS-intercepting proxy can make the management
+  connection fail. Add the company root certificate to the Windows store, or use
+  an unfiltered network.
 
-Pour les options de configuration, voir
-[Configuration du client](05-configuration-client.md). En cas d'échec, voir
-[Dépannage](06-depannage.md).
+For configuration options, see
+[Client configuration](05-client-configuration.md). On failure, see
+[Troubleshooting](06-troubleshooting.md).
