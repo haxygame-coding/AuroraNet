@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/haxygame-coding/AuroraNet/releases"><img src="https://img.shields.io/github/v/release/haxygame-coding/AuroraNet?display_name=tag" alt="Latest release"/></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-BSD--3--Clause-blue" alt="License"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License"/></a>
 </p>
 
 AuroraNet is a self-hosted private mesh network. Every machine runs a small
@@ -192,11 +192,11 @@ process.
 
 ## License
 
-This repository is licensed under the BSD 3-Clause license, which applies to all
-parts of it except the `management/`, `signal/`, `relay/` and `combined/`
-directories. Those are licensed under the GNU Affero General Public License
-v3.0. See [LICENSE](LICENSE) and the license file inside each of those
-directories.
+This repository is licensed under the Apache License 2.0, which applies to all
+parts of it except the `management/`, `signal/`, `relay/`, `proxy/`,
+`combined/` and `tools/idp-migrate/` directories. Those are licensed under the
+GNU Affero General Public License v3.0. See [LICENSE](LICENSE) and the license
+file inside each of those directories.
 
 _WireGuard_ and the _WireGuard_ logo are [registered
 trademarks](https://www.wireguard.com/trademark-policy/) of Jason A. Donenfeld.
