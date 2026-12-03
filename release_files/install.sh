@@ -8,13 +8,12 @@ CONFIG_FILE="$CONFIG_FOLDER/install.conf"
 OWNER="haxygame-coding"
 REPO="AuroraNet"
 CLI_APP="auroranet"
-UI_APP="auroranet-ui"
+PACKAGE_MANAGER="bin"
 
 # Set default variable
 OS_NAME=""
 OS_TYPE=""
 ARCH="$(uname -m)"
-PACKAGE_MANAGER="bin"
 INSTALL_DIR=""
 SUDO=""
 # curl protocol set for --proto / --proto-redir: https and nothing else, so no
@@ -60,75 +59,39 @@ get_release() {
     else
           OUTPUT=$(curl -s "${URL}") 
     fi
-	TAG_NAME=$(echo ${OUTPUT} |  grep -Eo '\"tag_name\":\s*\"v([0-9]+\.){2}[0-9]+"' | tail -n 1)
+	TAG_NAME=$(echo ${OUTPUT} |  grep -Eo '\"tag_name\":\s*\"v([0-9]+\.){2}[0-9]+\"' | tail -n 1)
 	echo "${TAG_NAME}" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+'
+}
+
+download_file() {
+    local URL=$1 DEST=$2
+    if [ -n "$GITHUB_TOKEN" ]; then
+      curl -f -H  "Authorization: token ${GITHUB_TOKEN}" -L --proto "$PROTO_HTTPS" --proto-redir "$PROTO_HTTPS" -o "$DEST" "$URL"
+    else
+      curl -f -L --proto "$PROTO_HTTPS" --proto-redir "$PROTO_HTTPS" -o "$DEST" "$URL" || curl -f -L --proto "$PROTO_HTTPS" --proto-redir "$PROTO_HTTPS" -o "$DEST" --dns-servers 8.8.8.8 "$URL"
+    fi
 }
 
 download_release_binary() {
     VERSION=$(get_release "$AURORANET_RELEASE")
-	echo "Using the following tag name for binary installation: ${TAG_NAME}"
+    echo "Using the following tag name for binary installation: ${TAG_NAME}"
     BASE_URL="https://github.com/${OWNER}/${REPO}/releases/download"
     BINARY_BASE_NAME="${VERSION#v}_${OS_TYPE}_${ARCH}.tar.gz"
-
-    if [ "$1" = "$UI_APP" ]; then
-       BINARY_NAME="$1-${OS_TYPE}_${BINARY_BASE_NAME}"
-    else
-       BINARY_NAME="$1_${BINARY_BASE_NAME}"
-    fi
+    BINARY_NAME="${CLI_APP}_${BINARY_BASE_NAME}"
 
     DOWNLOAD_URL="${BASE_URL}/${VERSION}/${BINARY_NAME}"
 
-    echo "Installing $1 from $DOWNLOAD_URL"
+    echo "Installing ${CLI_APP} from $DOWNLOAD_URL"
     ARCHIVE_PATH="${NB_TMPDIR}/${BINARY_NAME}"
-    if [ -n "$GITHUB_TOKEN" ]; then
-      curl -H  "Authorization: token ${GITHUB_TOKEN}" -L --proto "$PROTO_HTTPS" --proto-redir "$PROTO_HTTPS" -o "$ARCHIVE_PATH" "$DOWNLOAD_URL"
-    else
-      curl -L --proto "$PROTO_HTTPS" --proto-redir "$PROTO_HTTPS" -o "$ARCHIVE_PATH" "$DOWNLOAD_URL" || curl -L --proto "$PROTO_HTTPS" --proto-redir "$PROTO_HTTPS" -o "$ARCHIVE_PATH" --dns-servers 8.8.8.8 "$DOWNLOAD_URL"
+    if ! download_file "$DOWNLOAD_URL" "$ARCHIVE_PATH"; then
+      echo "Unable to download ${BINARY_NAME} from ${DOWNLOAD_URL}" >&2
+      echo "Check the assets published at https://github.com/${OWNER}/${REPO}/releases" >&2
+      exit 1
     fi
-
 
     ${SUDO} mkdir -p "$INSTALL_DIR"
-    tar -xzvf "$ARCHIVE_PATH" -C "$NB_TMPDIR"
-    ${SUDO} mv "${NB_TMPDIR}/${1%_"${BINARY_BASE_NAME}"}" "$INSTALL_DIR/"
-    if [ "$1" = "$CLI_APP" ]; then
-        ${SUDO} ln -sfn "$CLI_APP" "$INSTALL_DIR/auroranet"
-    fi
-}
-
-add_apt_repo() {
-    ${SUDO} apt-get update
-    ${SUDO} apt-get install ca-certificates curl gnupg -y
-
-    # Remove old keys and repo source files
-    ${SUDO} rm -f \
-        /etc/apt/sources.list.d/auroranet.list \
-        /etc/apt/sources.list.d/wiretrustee.list \
-        /etc/apt/trusted.gpg.d/wiretrustee.gpg \
-        /usr/share/keyrings/auroranet-archive-keyring.gpg \
-        /usr/share/keyrings/wiretrustee-archive-keyring.gpg
-
-    curl -sSL --proto "$PROTO_HTTPS" --proto-redir "$PROTO_HTTPS" https://pkgs.netbird.io/debian/public.key \
-    | ${SUDO} gpg --dearmor -o /usr/share/keyrings/auroranet-archive-keyring.gpg
-
-    # Explicitly set the file permission
-    ${SUDO} chmod 0644 /usr/share/keyrings/auroranet-archive-keyring.gpg
-
-    echo 'deb [signed-by=/usr/share/keyrings/auroranet-archive-keyring.gpg] https://pkgs.netbird.io/debian stable main' \
-    | ${SUDO} tee /etc/apt/sources.list.d/auroranet.list
-
-    ${SUDO} apt-get update
-}
-
-add_rpm_repo() {
-cat <<-EOF | ${SUDO} tee /etc/yum.repos.d/auroranet.repo
-[AuroraNet]
-name=AuroraNet
-baseurl=https://pkgs.netbird.io/yum/
-enabled=1
-gpgcheck=1
-gpgkey=https://pkgs.netbird.io/yum/repodata/repomd.xml.key
-repo_gpgcheck=1
-EOF
+    tar -xzf "$ARCHIVE_PATH" -C "$NB_TMPDIR"
+    ${SUDO} mv "${NB_TMPDIR}/${CLI_APP}" "$INSTALL_DIR/"
 }
 
 prepare_tun_module() {
@@ -166,18 +129,7 @@ install_native_binaries() {
     esac
 
     # download and copy binaries to INSTALL_DIR
-    download_release_binary "$CLI_APP"
-    if ! $SKIP_UI_APP; then
-        download_release_binary "$UI_APP"
-    fi
-}
-
-check_use_bin_variable() {
-    if [ "${USE_BIN_INSTALL}-x" = "true-x" ]; then
-      echo "The installation will be performed using binary files"
-      return 0
-    fi
-    return 1
+    download_release_binary
 }
 
 install_auroranet() {
@@ -200,76 +152,7 @@ install_auroranet() {
       fi
     fi
 
-    # Run the installation, if a desktop environment is not detected
-    # only the CLI will be installed
-    case "$PACKAGE_MANAGER" in
-    apt)
-        add_apt_repo
-        ${SUDO} apt-get install auroranet -y
-
-        if ! $SKIP_UI_APP; then
-            ${SUDO} apt-get install auroranet-ui -y
-        fi
-    ;;
-    yum)
-        add_rpm_repo
-        ${SUDO} yum -y install auroranet
-        if ! $SKIP_UI_APP; then
-            ${SUDO} yum -y install auroranet-ui
-        fi
-    ;;
-    dnf)
-        add_rpm_repo
-        ${SUDO} dnf -y install auroranet
-
-        if ! $SKIP_UI_APP; then
-            ${SUDO} dnf -y install auroranet-ui
-        fi
-    ;;
-    rpm-ostree)
-        add_rpm_repo
-        ${SUDO} rpm-ostree -y install auroranet
-        if ! $SKIP_UI_APP; then
-            ${SUDO} rpm-ostree -y install auroranet-ui
-        fi
-        # ensure the service is started after install
-         ${SUDO} auroranet service install || true
-         ${SUDO} auroranet service start || true
-    ;;
-    brew)
-        # Remove AuroraNet if it had been installed using Homebrew before
-        if brew ls --versions auroranet >/dev/null 2>&1; then
-            echo "Removing existing auroranet client"
-
-            # Stop and uninstall daemon service:
-            auroranet service stop
-            auroranet service uninstall
-
-            # Unlink the app
-            brew unlink auroranet
-        fi
-
-        brew install haxygame-coding/tap/auroranet
-    ;;
-    *)
-      if [ "$OS_NAME" = "nixos" ];then
-        echo "Please add AuroraNet to your NixOS configuration.nix directly:"
-			  echo ""
-			  echo "services.auroranet.enable = true;"
-
-        if ! $SKIP_UI_APP; then
-          echo "environment.systemPackages = [ pkgs.auroranet-ui ];"
-        fi
-
-        echo "Build and apply new configuration:"
-        echo ""
-        echo "${SUDO} nixos-rebuild switch"
-			  exit 0
-      fi
-
-        install_native_binaries
-    ;;
-    esac
+    install_native_binaries
 
     if [ "$OS_NAME" = "synology" ]; then
         prepare_tun_module
@@ -280,13 +163,11 @@ install_auroranet() {
     echo "package_manager=$PACKAGE_MANAGER" | ${SUDO} tee "$CONFIG_FILE" > /dev/null
 
     # Load and start auroranet service
-    if [ "$PACKAGE_MANAGER" != "rpm-ostree" ]; then
-        if ! ${SUDO} auroranet service install 2>&1; then
-            echo "AuroraNet service has already been loaded"
-        fi
-        if ! ${SUDO} auroranet service start 2>&1; then
-            echo "AuroraNet service has already been started"
-        fi
+    if ! ${SUDO} auroranet service install 2>&1; then
+        echo "AuroraNet service has already been loaded"
+    fi
+    if ! ${SUDO} auroranet service start 2>&1; then
+        echo "AuroraNet service has already been started"
     fi
 
 
@@ -308,7 +189,7 @@ is_bin_package_manager() {
 }
 
 stop_running_auroranet_ui() {
-  NB_UI_PROC=$(ps -ef | grep "[n]etbird-ui" | awk '{print $2}')
+  NB_UI_PROC=$(ps -ef | grep "[a]uroranet-ui" | awk '{print $2}')
   if [ -n "$NB_UI_PROC" ]; then
     echo "AuroraNet UI is running with PID $NB_UI_PROC. Stopping it..."
     kill -9 "$NB_UI_PROC"
@@ -344,17 +225,7 @@ update_auroranet() {
   fi
 }
 
-# Checks if SKIP_UI_APP env is set
-if [ -z "$SKIP_UI_APP" ]; then
-    SKIP_UI_APP=false
-else
-    if $SKIP_UI_APP; then
-      echo "SKIP_UI_APP has been set to true in the environment"
-      echo "AuroraNet UI installation will be omitted based on your preference"
-    fi
-fi
-
-# Identify OS name and default package manager
+# Identify OS name
 if type uname >/dev/null 2>&1; then
 	case "$(uname)" in
         Linux)
@@ -363,64 +234,24 @@ if type uname >/dev/null 2>&1; then
           if echo "$UNAME_OUTPUT" | grep -qi "synology"; then
             OS_NAME="synology"
             INSTALL_DIR="/usr/local/bin"
-            PACKAGE_MANAGER="bin"
-            SKIP_UI_APP=true
           else
-            if [ -f /etc/os-release ]; then
-              OS_NAME="$(. /etc/os-release && echo "$ID")"
-              INSTALL_DIR="/usr/bin"
-
-              # Allow auroranet UI installation for x64 arch only
-              if [ "$ARCH" != "amd64" ] && [ "$ARCH" != "arm64" ] \
-                  && [ "$ARCH" != "x86_64" ];then
-                  SKIP_UI_APP=true
-                  echo "AuroraNet UI installation will be omitted as $ARCH is not a compatible architecture"
-              fi
-
-              # Allow auroranet UI installation for linux running desktop environment
-              if [ -z "$XDG_CURRENT_DESKTOP" ];then
-                  SKIP_UI_APP=true
-                  echo "AuroraNet UI installation will be omitted as Linux does not run desktop environment"
-              fi
-
-              # Check the availability of a compatible package manager
-              if check_use_bin_variable; then
-                  PACKAGE_MANAGER="bin"
-              elif [ -e /run/ostree-booted ]; then
-                  if [ -x "$(command -v rpm-ostree)" ]; then
-                      PACKAGE_MANAGER="rpm-ostree"
-                      echo "The installation will be performed using rpm-ostree package manager"
-                  elif [ -x "$(command -v bootc)" ]; then
-                      echo "Detected bootc system without rpm-ostree." >&2
-                      echo "AuroraNet cannot be installed via package manager on this system." >&2
-                      echo "Options:" >&2
-                      echo "  1. Install via Distrobox (instructions in the installation docs)" >&2
-                      echo "  2. Rebuild your base image with rpm-ostree included" >&2
-                      echo "  3. Bake AuroraNet into your Containerfile" >&2
-                      exit 1
-                  else
-                      echo "Detected ostree-booted system without rpm-ostree or bootc." >&2
-                      echo "AuroraNet cannot be installed automatically on this atomic system." >&2
-                      echo "Please install AuroraNet by rebuilding your base image or use a supported package manager." >&2
-                      exit 1
-                  fi
-              elif [ -x "$(command -v apt-get)" ]; then
-                  PACKAGE_MANAGER="apt"
-                  echo "The installation will be performed using apt package manager"
-              elif [ -x "$(command -v dnf)" ]; then
-                  PACKAGE_MANAGER="dnf"
-                  echo "The installation will be performed using dnf package manager"
-              elif [ -x "$(command -v yum)" ]; then
-                  PACKAGE_MANAGER="yum"
-                  echo "The installation will be performed using yum package manager"
-              fi
-            else
+            if [ ! -f /etc/os-release ]; then
               echo "Unable to determine OS type from /etc/os-release"
               exit 1
             fi
+
+            OS_NAME="$(. /etc/os-release && echo "$ID")"
+
+            # NixOS installs nothing under /usr, and no Nix package is published,
+            # so the release archive is the only way in.
+            if [ "$OS_NAME" = "nixos" ]; then
+              echo "AuroraNet is not packaged for NixOS." >&2
+              echo "Install it from https://github.com/${OWNER}/${REPO}/releases instead." >&2
+              exit 1
+            fi
+
+            INSTALL_DIR="/usr/bin"
           fi
-
-
 		;;
         Darwin)
             echo "macOS is not supported. Use Linux (Arch, Debian, Ubuntu) or Windows." >&2
@@ -445,4 +276,5 @@ case "$UPDATE_FLAG" in
     ;;
     *)
       install_auroranet
+    ;;
 esac
