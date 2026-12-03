@@ -46,7 +46,7 @@ jobs:
           # install.sh downloads auroranet_<version>_<os>_<arch>.tar.gz with the
           # binary at the archive root, so every target it accepts ships its own
           # archive. macOS is not supported; Windows ships the MSI built below.
-          for target in linux/amd64 linux/arm64 linux/386; do
+          for target in linux/amd64 linux/386; do
             os="${target%/*}"
             arch="${target#*/}"
             stage="dist/archives/${os}-${arch}"

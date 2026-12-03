@@ -119,9 +119,6 @@ install_native_binaries() {
         i?86|x86)
             ARCH="386"
         ;;
-        aarch64|arm64)
-            ARCH="arm64"
-        ;;
         *)
             echo "Architecture ${ARCH} not supported"
             exit 2

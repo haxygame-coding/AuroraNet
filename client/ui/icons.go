@@ -42,27 +42,6 @@ var iconUpdateDisconnected []byte
 //go:embed assets/auroranet-systemtray-update-disconnected-dark.png
 var iconUpdateDisconnectedDark []byte
 
-//go:embed assets/auroranet-systemtray-connected-macos.png
-var iconConnectedMacOS []byte
-
-//go:embed assets/auroranet-systemtray-disconnected-macos.png
-var iconDisconnectedMacOS []byte
-
-//go:embed assets/auroranet-systemtray-connecting-macos.png
-var iconConnectingMacOS []byte
-
-//go:embed assets/auroranet-systemtray-error-macos.png
-var iconErrorMacOS []byte
-
-//go:embed assets/auroranet-systemtray-needs-login-macos.png
-var iconNeedsLoginMacOS []byte
-
-//go:embed assets/auroranet-systemtray-update-connected-macos.png
-var iconUpdateConnectedMacOS []byte
-
-//go:embed assets/auroranet-systemtray-update-disconnected-macos.png
-var iconUpdateDisconnectedMacOS []byte
-
 // SNI has no template recoloring, so ship an explicit pair: black (*-mono.png)
 // for light panels, white (*-mono-dark.png) for dark panels.
 

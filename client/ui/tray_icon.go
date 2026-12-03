@@ -68,25 +68,6 @@ func (t *Tray) iconForState() (icon, dark []byte) {
 		strings.EqualFold(statusLabel, services.StatusSessionExpired) ||
 		strings.EqualFold(statusLabel, services.StatusLoginFailed)
 
-	if runtime.GOOS == "darwin" {
-		switch {
-		case connecting:
-			return iconConnectingMacOS, nil
-		case errored:
-			return iconErrorMacOS, nil
-		case needsLogin:
-			return iconNeedsLoginMacOS, nil
-		case connected && hasUpdate:
-			return iconUpdateConnectedMacOS, nil
-		case connected:
-			return iconConnectedMacOS, nil
-		case hasUpdate:
-			return iconUpdateDisconnectedMacOS, nil
-		default:
-			return iconDisconnectedMacOS, nil
-		}
-	}
-
 	if runtime.GOOS == "linux" {
 		// Theme resolved here (black for light panel, white for dark) since
 		// the SNI backend can't switch per theme (see applyIcon); second
