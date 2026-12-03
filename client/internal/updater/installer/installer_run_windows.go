@@ -29,8 +29,8 @@ const (
 
 	processExitWait = 10 * time.Second
 
-	msiDownloadURL = "https://github.com/netbirdio/netbird/releases/download/v%version/auroranet_installer_%version_windows_%arch.msi"
-	exeDownloadURL = "https://github.com/netbirdio/netbird/releases/download/v%version/auroranet_installer_%version_windows_%arch.exe"
+	msiDownloadURL = "https://github.com/haxygame-coding/AuroraNet/releases/download/v%version/auroranet_installer_%version_windows_%arch.msi"
+	exeDownloadURL = "https://github.com/haxygame-coding/AuroraNet/releases/download/v%version/auroranet_installer_%version_windows_%arch.exe"
 )
 
 var (
