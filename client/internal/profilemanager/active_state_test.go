@@ -16,7 +16,7 @@ func TestActiveProfileState_ReadsDoNotBreakAConcurrentWrite(t *testing.T) {
 	withTempConfigDir(t, func(configDir string) {
 		withPatchedGlobals(t, configDir, func() {
 			sm := &ServiceManager{}
-			require.NoError(t, sm.CreateDefaultProfile())
+			require.NoError(t, sm.CreateDefaultProfile(testManagementURL))
 			require.NoError(t, sm.SetActiveProfileStateToDefault())
 
 			const switched = ID("0123456789abcdef0123456789abcdef")

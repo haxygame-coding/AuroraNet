@@ -47,7 +47,7 @@ func claimTestServer(t *testing.T) *Server {
 	profilemanager.ActiveProfileStatePath = filepath.Join(dir, "active_profile.json")
 
 	sm := profilemanager.NewServiceManager("")
-	require.NoError(t, sm.CreateDefaultProfile())
+	require.NoError(t, sm.CreateDefaultProfile("https://mgm.example.com:443"))
 
 	srv := newTestServer()
 	srv.profileManager = sm

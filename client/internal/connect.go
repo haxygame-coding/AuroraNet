@@ -271,6 +271,12 @@ func (c *ConnectClient) run(mobileDependency MobileDependency, runningChan chan 
 		return wrapErr(err)
 	}
 
+	if c.config.ManagementURL == nil {
+		// The profile carries no endpoint: there is no hosted service to fall
+		// back to, so the caller has to name one before connecting.
+		return wrapErr(profilemanager.ErrManagementURLRequired)
+	}
+
 	var mgmTlsEnabled bool
 	if c.config.ManagementURL.Scheme == "https" {
 		mgmTlsEnabled = true

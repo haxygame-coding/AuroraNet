@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/url"
@@ -33,14 +34,21 @@ const (
 	// managementLegacyPortString is the port that was used before by the Management gRPC server.
 	// It is used for backward compatibility now.
 	managementLegacyPortString = "33073"
-	// DefaultManagementURL points to the AuroraNet's cloud management endpoint
-	DefaultManagementURL = "https://api.aurora-net.org:443"
-	// oldDefaultManagementURL points to the AuroraNet's old cloud management endpoint
+	// DefaultManagementURL is intentionally empty: AuroraNet runs no hosted
+	// management service, so a profile is only created once the caller names an
+	// endpoint explicitly.
+	DefaultManagementURL = ""
+	// oldDefaultManagementURL points to the legacy cloud endpoint that profiles
+	// written by earlier versions may still carry.
 	oldDefaultManagementURL = "https://api.wiretrustee.com:443"
 	// DefaultAdminURL points to AuroraNet's cloud management console. It is only
 	// reported by the deprecated mobile admin URL getters.
 	DefaultAdminURL = "https://app.aurora-net.org:443"
 )
+
+// ErrManagementURLRequired is returned when a profile would have to fall back to
+// a management endpoint, because there is none: the URL must be supplied.
+var ErrManagementURLRequired = errors.New("management URL is required, pass it with --management-url [http|https]://[host]:[port]")
 
 // mgmProber is the subset of management client needed for URL migration probes.
 type mgmProber interface {
@@ -502,13 +510,6 @@ func (config *Config) apply(input ConfigInput) (updated bool, err error) {
 		updated = true
 	}
 
-	if config.ManagementURL == nil {
-		log.Infof("using default Management URL %s", DefaultManagementURL)
-		config.ManagementURL, err = parseURL("Management URL", DefaultManagementURL)
-		if err != nil {
-			return false, err
-		}
-	}
 	// The comparison is on the endpoint the URL addresses, not on its
 	// spelling: the same endpoint can be written several ways (an implicit
 	// :443, a trailing slash, a different host case), and treating an
@@ -519,7 +520,10 @@ func (config *Config) apply(input ConfigInput) (updated bool, err error) {
 		if err != nil {
 			return false, err
 		}
-		if !SameServiceURL(URL, config.ManagementURL) {
+		if config.ManagementURL == nil {
+			config.ManagementURL = URL
+			updated = true
+		} else if !SameServiceURL(URL, config.ManagementURL) {
 			log.Infof("new Management URL provided, updated to %#v (old value %#v)",
 				URL.String(), config.ManagementURL.String())
 			config.ManagementURL = URL
@@ -1191,6 +1195,11 @@ func UpdateOrCreateConfig(input ConfigInput) (*Config, error) {
 		return nil, fmt.Errorf("failed to check if config file exists: %w", err)
 	}
 	if !configExists {
+		// A new profile is the point where an endpoint has to be named: there is
+		// no hosted service to fall back to.
+		if input.ManagementURL == "" {
+			return nil, ErrManagementURLRequired
+		}
 		log.Infof("generating new config %s", input.ConfigPath)
 		cfg, err := createProvisionedConfig(input)
 		if err != nil {
@@ -1250,6 +1259,11 @@ func GetExistingConfig(configPath string) (*Config, error) {
 // If it can switch, then it updates the config and returns a new one. Otherwise, it returns the provided config.
 // The check is performed only for the AuroraNet's managed version.
 func UpdateOldManagementURL(ctx context.Context, config *Config, configPath string) (*Config, error) {
+	if DefaultManagementURL == "" {
+		// There is no hosted endpoint to migrate to.
+		return config, nil
+	}
+
 	defaultManagementURL, err := parseURL("Management URL", DefaultManagementURL)
 	if err != nil {
 		return nil, err
@@ -1394,6 +1408,10 @@ func DirectUpdateOrCreateConfig(input ConfigInput) (*Config, error) {
 		return nil, fmt.Errorf("failed to check if config file exists: %w", err)
 	}
 	if !configExists {
+		// A new profile is the point where an endpoint has to be named.
+		if input.ManagementURL == "" {
+			return nil, ErrManagementURLRequired
+		}
 		log.Infof("generating new config %s", input.ConfigPath)
 		cfg, err := createProvisionedConfig(input)
 		if err != nil {

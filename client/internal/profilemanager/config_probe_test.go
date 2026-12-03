@@ -76,7 +76,7 @@ func TestProbeDoesNotLoadTheCertificatePair(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "mtls.json")
 		_, err := UpdateOrCreateConfig(ConfigInput{
 			ConfigPath:        path,
-			ManagementURL:     DefaultManagementURL,
+			ManagementURL:     testManagementURL,
 			ClientCertPath:    certPath,
 			ClientCertKeyPath: keyPath,
 		})

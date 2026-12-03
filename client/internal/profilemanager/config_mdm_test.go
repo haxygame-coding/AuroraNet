@@ -49,8 +49,18 @@ func loaderFor(policy *mdm.Policy) *mdm.Loader {
 // mirrors the production pattern (Server.getConfig / Client.applyMDMOverlay)
 // where the Loader lives outside Config and the apply step is driven
 // by the lifecycle owner.
+// testManagementURL is the endpoint test profiles are created with: a profile
+// cannot be created without an explicit management URL.
+const (
+	testManagementHost = "mgm.example.com"
+	testManagementURL  = "https://" + testManagementHost + ":443"
+)
+
 func configWithMDM(t *testing.T, input ConfigInput, policy *mdm.Policy) *Config {
 	t.Helper()
+	if input.ManagementURL == "" {
+		input.ManagementURL = testManagementURL
+	}
 	cfg, err := UpdateOrCreateConfig(input)
 	require.NoError(t, err)
 	require.NotNil(t, cfg)
@@ -60,22 +70,24 @@ func configWithMDM(t *testing.T, input ConfigInput, policy *mdm.Policy) *Config 
 
 func TestApply_MDMEmpty_NoEnforcement(t *testing.T) {
 	cfg := configWithMDM(t, ConfigInput{
-		ConfigPath: filepath.Join(t.TempDir(), "config.json"),
+		ManagementURL: testManagementURL,
+		ConfigPath:    filepath.Join(t.TempDir(), "config.json"),
 	}, mdm.NewPolicy(nil))
 
 	assert.True(t, cfg.Policy().IsEmpty(), "no MDM source ⇒ empty Policy")
 	assert.False(t, cfg.Policy().HasKey(mdm.KeyManagementURL))
 	assert.Empty(t, cfg.Policy().ManagedKeys())
 
-	// Default management URL still resolves.
-	assert.Equal(t, DefaultManagementURL, cfg.ManagementURL.String())
+	// The profile keeps the endpoint it was created with.
+	assert.Equal(t, testManagementURL, cfg.ManagementURL.String())
 }
 
 func TestApply_MDMOnly_OverridesDefaults(t *testing.T) {
 	const mdmURL = "https://corp.mdm.example.com:443"
 
 	cfg := configWithMDM(t, ConfigInput{
-		ConfigPath: filepath.Join(t.TempDir(), "config.json"),
+		ManagementURL: testManagementURL,
+		ConfigPath:    filepath.Join(t.TempDir(), "config.json"),
 	}, mdm.NewPolicy(map[string]any{
 		mdm.KeyManagementURL:       mdmURL,
 		mdm.KeyDisableClientRoutes: true,
@@ -110,14 +122,15 @@ func TestApply_MDMBeatsCLIInput(t *testing.T) {
 
 func TestApply_MDMInvalidURL_KeepsPreviousValue(t *testing.T) {
 	cfg := configWithMDM(t, ConfigInput{
-		ConfigPath: filepath.Join(t.TempDir(), "config.json"),
+		ManagementURL: testManagementURL,
+		ConfigPath:    filepath.Join(t.TempDir(), "config.json"),
 	}, mdm.NewPolicy(map[string]any{
 		mdm.KeyManagementURL: "not-a-url",
 	}))
 
-	// Invalid MDM URL is logged and skipped: default URL stays in place
+	// Invalid MDM URL is logged and skipped: the existing URL stays in place
 	// to keep the client functional.
-	assert.Equal(t, DefaultManagementURL, cfg.ManagementURL.String())
+	assert.Equal(t, testManagementURL, cfg.ManagementURL.String())
 
 	// But the key is still considered MDM-managed (admin intent is to
 	// enforce, daemon rejects user writes to this field — phase-1 scaffolding
@@ -130,6 +143,7 @@ func TestApply_MDMBoolKeysOverrideOnDiskValue(t *testing.T) {
 
 	// Seed without MDM.
 	configWithMDM(t, ConfigInput{
+		ManagementURL:       testManagementURL,
 		ConfigPath:          tmp,
 		DisableClientRoutes: boolPtr(false),
 		RosenpassEnabled:    boolPtr(false),
@@ -137,7 +151,8 @@ func TestApply_MDMBoolKeysOverrideOnDiskValue(t *testing.T) {
 
 	// Now enable MDM enforcement for these keys.
 	cfg := configWithMDM(t, ConfigInput{
-		ConfigPath: tmp,
+		ManagementURL: testManagementURL,
+		ConfigPath:    tmp,
 	}, mdm.NewPolicy(map[string]any{
 		mdm.KeyDisableClientRoutes: true,
 		mdm.KeyRosenpassEnabled:    true,
@@ -154,13 +169,15 @@ func TestApply_MDMLocalMetrics(t *testing.T) {
 
 	// Seed without MDM.
 	configWithMDM(t, ConfigInput{
+		ManagementURL:       testManagementURL,
 		ConfigPath:          tmp,
 		LocalMetricsEnabled: boolPtr(false),
 	}, mdm.NewPolicy(nil))
 
 	// Now enable MDM enforcement for these keys.
 	cfg := configWithMDM(t, ConfigInput{
-		ConfigPath: tmp,
+		ManagementURL: testManagementURL,
+		ConfigPath:    tmp,
 	}, mdm.NewPolicy(map[string]any{
 		mdm.KeyEnableLocalMetrics:  true,
 		mdm.KeyLocalMetricsAddress: "127.0.0.1:9292",
@@ -188,7 +205,8 @@ func TestApply_MDMLazyConnection(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			cfg := configWithMDM(t, ConfigInput{
-				ConfigPath: filepath.Join(t.TempDir(), "config.json"),
+				ManagementURL: testManagementURL,
+				ConfigPath:    filepath.Join(t.TempDir(), "config.json"),
 			}, mdm.NewPolicy(map[string]any{
 				mdm.KeyLazyConnection: c.raw,
 			}))
@@ -203,7 +221,8 @@ func TestApply_MDMPreSharedKeyRedactionSentinelRejected(t *testing.T) {
 	const maskSentinel = mdm.PreSharedKeyRedactedSentinel
 
 	cfg := configWithMDM(t, ConfigInput{
-		ConfigPath: filepath.Join(t.TempDir(), "config.json"),
+		ManagementURL: testManagementURL,
+		ConfigPath:    filepath.Join(t.TempDir(), "config.json"),
 	}, mdm.NewPolicy(map[string]any{
 		mdm.KeyPreSharedKey: maskSentinel,
 	}))

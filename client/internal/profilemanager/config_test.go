@@ -29,13 +29,14 @@ func (m *mockMgmProber) Close() error { return nil }
 func TestGetConfig(t *testing.T) {
 	// case 1: new default config has to be generated
 	config, err := UpdateOrCreateConfig(ConfigInput{
-		ConfigPath: filepath.Join(t.TempDir(), "config.json"),
+		ManagementURL: testManagementURL,
+		ConfigPath:    filepath.Join(t.TempDir(), "config.json"),
 	})
 	if err != nil {
 		return
 	}
 
-	assert.Equal(t, config.ManagementURL.String(), DefaultManagementURL)
+	assert.Equal(t, testManagementURL, config.ManagementURL.String())
 
 	managementURL := "https://test.management.url:33071"
 	path := filepath.Join(t.TempDir(), "config.json")
@@ -97,6 +98,7 @@ func TestExtraIFaceBlackList(t *testing.T) {
 	extraIFaceBlackList := []string{"eth1"}
 	path := filepath.Join(t.TempDir(), "config.json")
 	config, err := UpdateOrCreateConfig(ConfigInput{
+		ManagementURL:       testManagementURL,
 		ConfigPath:          path,
 		ExtraIFaceBlackList: extraIFaceBlackList,
 	})
@@ -129,14 +131,16 @@ func TestHiddenPreSharedKey(t *testing.T) {
 	// generate default cfg
 	cfgFile := filepath.Join(t.TempDir(), "config.json")
 	_, _ = UpdateOrCreateConfig(ConfigInput{
-		ConfigPath: cfgFile,
+		ManagementURL: testManagementURL,
+		ConfigPath:    cfgFile,
 	})
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg, err := UpdateOrCreateConfig(ConfigInput{
-				ConfigPath:   cfgFile,
-				PreSharedKey: tt.preSharedKey,
+				ManagementURL: testManagementURL,
+				ConfigPath:    cfgFile,
+				PreSharedKey:  tt.preSharedKey,
 			})
 			if err != nil {
 				t.Fatalf("failed to get cfg: %s", err)
@@ -154,11 +158,12 @@ func TestNewProfileDefaults(t *testing.T) {
 	configPath := filepath.Join(tempDir, "config.json")
 
 	config, err := UpdateOrCreateConfig(ConfigInput{
-		ConfigPath: configPath,
+		ManagementURL: testManagementURL,
+		ConfigPath:    configPath,
 	})
 	require.NoError(t, err, "should create new config")
 
-	assert.Equal(t, DefaultManagementURL, config.ManagementURL.String(), "ManagementURL should have default")
+	assert.Equal(t, testManagementURL, config.ManagementURL.String(), "ManagementURL should keep the supplied URL")
 	assert.NotEmpty(t, config.PrivateKey, "PrivateKey should be generated")
 	assert.NotEmpty(t, config.SSHKey, "SSHKey should be generated")
 	assert.Equal(t, iface.WgInterfaceDefault, config.WgIface, "WgIface should have default")
@@ -182,6 +187,7 @@ func TestWireguardPortZeroExplicit(t *testing.T) {
 	// Create a new profile with explicit port 0 (random port)
 	explicitZero := 0
 	config, err := UpdateOrCreateConfig(ConfigInput{
+		ManagementURL: testManagementURL,
 		ConfigPath:    configPath,
 		WireguardPort: &explicitZero,
 	})
@@ -228,6 +234,7 @@ func TestWireguardPortDefaultVsExplicit(t *testing.T) {
 			configPath := filepath.Join(tempDir, "config.json")
 
 			config, err := UpdateOrCreateConfig(ConfigInput{
+				ManagementURL: testManagementURL,
 				ConfigPath:    configPath,
 				WireguardPort: tt.wireguardPort,
 			})
@@ -256,6 +263,7 @@ func TestUpdateConfigServerSSHAllowedNotSet(t *testing.T) {
 			require.NoError(t, os.WriteFile(configPath, []byte("{}"), 0600))
 
 			config, err := UpdateConfig(ConfigInput{
+				ManagementURL:    testManagementURL,
 				ConfigPath:       configPath,
 				ServerSSHAllowed: tt.input,
 			})
@@ -322,7 +330,9 @@ func TestUpdateConfigRemoteJobsAllowed(t *testing.T) {
 		configPath := filepath.Join(t.TempDir(), "config.json")
 		require.NoError(t, os.WriteFile(configPath, []byte("{}"), 0600))
 
-		config, err := UpdateConfig(ConfigInput{ConfigPath: configPath})
+		config, err := UpdateConfig(ConfigInput{
+			ManagementURL: testManagementURL,
+			ConfigPath:    configPath})
 		require.NoError(t, err)
 		require.NotNil(t, config.RemoteJobsAllowed, "RemoteJobsAllowed should be materialized")
 		assert.False(t, *config.RemoteJobsAllowed, "remote jobs must default off")
@@ -340,7 +350,9 @@ func TestUpdateConfigRemoteJobsAllowed(t *testing.T) {
 			configPath := filepath.Join(t.TempDir(), "config.json")
 			require.NoError(t, os.WriteFile(configPath, []byte("{}"), 0600))
 
-			config, err := UpdateConfig(ConfigInput{ConfigPath: configPath, RemoteJobsAllowed: tt.input})
+			config, err := UpdateConfig(ConfigInput{
+				ManagementURL: testManagementURL,
+				ConfigPath:    configPath, RemoteJobsAllowed: tt.input})
 			require.NoError(t, err)
 			require.NotNil(t, config.RemoteJobsAllowed)
 			assert.Equal(t, tt.want, *config.RemoteJobsAllowed)
@@ -392,7 +404,10 @@ func TestApplyMDMPolicyRemoteJobs(t *testing.T) {
 	})
 }
 
-func TestUpdateOldManagementURL(t *testing.T) {
+// UpdateOldManagementURL used to rewrite profiles pinned to the legacy hosted
+// endpoint. AuroraNet runs no hosted service, so the migration is inert and a
+// profile keeps the URL it carries.
+func TestUpdateOldManagementURLLeavesProfilesAlone(t *testing.T) {
 	origProber := newMgmProber
 	newMgmProber = func(_ context.Context, _ string, _ wgtypes.Key, _ bool) (mgmProber, error) {
 		return &mockMgmProber{}, nil
@@ -402,37 +417,24 @@ func TestUpdateOldManagementURL(t *testing.T) {
 	tests := []struct {
 		name                  string
 		previousManagementURL string
-		expectedManagementURL string
-		fileShouldNotChange   bool
 	}{
 		{
-			name:                  "Update old management URL with legacy port",
+			name:                  "legacy cloud host with the old port",
 			previousManagementURL: "https://api.wiretrustee.com:33073",
-			expectedManagementURL: DefaultManagementURL,
 		},
 		{
-			name:                  "Update old management URL",
+			name:                  "legacy cloud host",
 			previousManagementURL: oldDefaultManagementURL,
-			expectedManagementURL: DefaultManagementURL,
 		},
 		{
-			name:                  "No update needed when management URL is up to date",
-			previousManagementURL: DefaultManagementURL,
-			expectedManagementURL: DefaultManagementURL,
-			fileShouldNotChange:   true,
-		},
-		{
-			name:                  "No update needed when not using cloud management",
+			name:                  "self-hosted endpoint",
 			previousManagementURL: "https://auroranet.example.com:33073",
-			expectedManagementURL: "https://auroranet.example.com:33073",
-			fileShouldNotChange:   true,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			tempDir := t.TempDir()
-			configPath := filepath.Join(tempDir, "config.json")
+			configPath := filepath.Join(t.TempDir(), "config.json")
 			config, err := UpdateOrCreateConfig(ConfigInput{
 				ManagementURL: tt.previousManagementURL,
 				ConfigPath:    configPath,
@@ -440,16 +442,14 @@ func TestUpdateOldManagementURL(t *testing.T) {
 			require.NoError(t, err, "failed to create testing config")
 			previousContent, err := os.ReadFile(configPath)
 			require.NoError(t, err, "failed to read initial config")
+
 			resultConfig, err := UpdateOldManagementURL(context.TODO(), config, configPath)
 			require.NoError(t, err, "got error when updating old management url")
-			require.Equal(t, tt.expectedManagementURL, resultConfig.ManagementURL.String())
+			require.Equal(t, tt.previousManagementURL, resultConfig.ManagementURL.String())
+
 			newContent, err := os.ReadFile(configPath)
-			require.NoError(t, err, "failed to read updated config")
-			if tt.fileShouldNotChange {
-				require.Equal(t, string(previousContent), string(newContent), "file should not change")
-			} else {
-				require.NotEqual(t, string(previousContent), string(newContent), "file should have changed")
-			}
+			require.NoError(t, err, "failed to read the config after the check")
+			require.Equal(t, string(previousContent), string(newContent), "file should not change")
 		})
 	}
 }

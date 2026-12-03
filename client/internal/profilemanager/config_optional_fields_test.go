@@ -66,7 +66,9 @@ func TestApplyLeavesNoOptionalBoolUnset(t *testing.T) {
 
 	t.Run("a config file that stores them as null", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "null.json")
-		_, err := UpdateOrCreateConfig(ConfigInput{ConfigPath: path})
+		_, err := UpdateOrCreateConfig(ConfigInput{
+			ManagementURL: testManagementURL,
+			ConfigPath:    path})
 		require.NoError(t, err)
 		unsetOnDisk(t, path, optionalBoolFields()...)
 
@@ -98,7 +100,7 @@ func TestNoWriteStoresAnUnsetOptionalBool(t *testing.T) {
 
 	t.Run("UpdateOrCreateConfig", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "created.json")
-		_, err := UpdateOrCreateConfig(ConfigInput{ConfigPath: path, ManagementURL: DefaultManagementURL})
+		_, err := UpdateOrCreateConfig(ConfigInput{ConfigPath: path, ManagementURL: testManagementURL})
 		require.NoError(t, err)
 
 		requireNoNullOnDisk(t, path, "UpdateOrCreateConfig")
@@ -106,7 +108,9 @@ func TestNoWriteStoresAnUnsetOptionalBool(t *testing.T) {
 
 	t.Run("UpdateConfig over a config storing nulls", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "stored.json")
-		_, err := UpdateOrCreateConfig(ConfigInput{ConfigPath: path})
+		_, err := UpdateOrCreateConfig(ConfigInput{
+			ManagementURL: testManagementURL,
+			ConfigPath:    path})
 		require.NoError(t, err)
 		unsetOnDisk(t, path, optionalBoolFields()...)
 

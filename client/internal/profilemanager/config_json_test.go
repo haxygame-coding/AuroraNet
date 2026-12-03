@@ -14,7 +14,7 @@ import (
 // logout, profile switching and the login that follows them.
 func TestConfigFromJSONRoundTripsALoggedOutProfile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "exported.json")
-	stored, err := UpdateOrCreateConfig(ConfigInput{ConfigPath: path, ManagementURL: DefaultManagementURL})
+	stored, err := UpdateOrCreateConfig(ConfigInput{ConfigPath: path, ManagementURL: testManagementURL})
 	require.NoError(t, err)
 	require.NotEmpty(t, stored.PrivateKey, "a provisioned config is the fixture this test starts from")
 	require.NotEmpty(t, stored.SSHKey)

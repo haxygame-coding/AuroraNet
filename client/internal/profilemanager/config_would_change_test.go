@@ -19,7 +19,7 @@ func seededConfig(t *testing.T) *Config {
 	path := filepath.Join(t.TempDir(), "seeded.json")
 	cfg, err := UpdateOrCreateConfig(ConfigInput{
 		ConfigPath:    path,
-		ManagementURL: "https://api.aurora-net.org:443",
+		ManagementURL: testManagementURL,
 		PreSharedKey:  strPointer("stored-key"),
 	})
 	require.NoError(t, err)
@@ -37,8 +37,8 @@ func TestWouldChange(t *testing.T) {
 		want  bool
 	}{
 		{name: "empty input", input: ConfigInput{}, want: false},
-		{name: "same management URL", input: ConfigInput{ManagementURL: "https://api.aurora-net.org:443"}, want: false},
-		{name: "management URL without its default port", input: ConfigInput{ManagementURL: "https://api.aurora-net.org"}, want: false},
+		{name: "same management URL", input: ConfigInput{ManagementURL: testManagementURL}, want: false},
+		{name: "management URL without its default port", input: ConfigInput{ManagementURL: "https://" + testManagementHost}, want: false},
 		{name: "different management URL", input: ConfigInput{ManagementURL: "https://other.example:443"}, want: true},
 		{name: "same pre-shared key", input: ConfigInput{PreSharedKey: strPointer("stored-key")}, want: false},
 		{name: "redacted pre-shared key", input: ConfigInput{PreSharedKey: strPointer("**********")}, want: false},
@@ -74,7 +74,7 @@ func TestWouldChangeLeavesTheConfigAlone(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, changed)
 
-	require.Equal(t, "https://api.aurora-net.org:443", cfg.ManagementURL.String())
+	require.Equal(t, testManagementURL, cfg.ManagementURL.String())
 	require.Equal(t, "stored-key", cfg.PreSharedKey)
 	require.Len(t, cfg.IFaceBlackList, blacklist)
 	require.Empty(t, cfg.DNSLabels)
@@ -90,9 +90,9 @@ func TestWouldChangeWithoutAStoredConfig(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, changed, "a request carrying nothing cannot change anything")
 
-	changed, err = cfg.WouldChange(ConfigInput{ManagementURL: DefaultManagementURL})
+	changed, err = cfg.WouldChange(ConfigInput{ManagementURL: testManagementURL})
 	require.NoError(t, err)
-	require.False(t, changed, "the default management URL is what would be written anyway")
+	require.True(t, changed, "naming an endpoint on a profile that carries none is a change")
 
 	changed, err = cfg.WouldChange(ConfigInput{ManagementURL: "https://other.example:443"})
 	require.NoError(t, err)
@@ -138,7 +138,7 @@ func TestReadConfigDoesNotCreateTheFile(t *testing.T) {
 
 	cfg, err := ReadConfigOrDefault(path)
 	require.NoError(t, err)
-	require.Equal(t, DefaultManagementURL, cfg.ManagementURL.String())
+	require.Nil(t, cfg.ManagementURL, "a profile with no file has no endpoint yet")
 
 	_, err = os.Stat(path)
 	require.True(t, os.IsNotExist(err), "ReadConfigOrDefault created the config file")
@@ -233,7 +233,7 @@ func TestDryRunBaselineDoesNotGenerateKeys(t *testing.T) {
 	require.Empty(t, baseline.SSHKey, "generated an SSH key for a throwaway config")
 
 	// Everything the comparison actually looks at is still the default config.
-	require.Equal(t, DefaultManagementURL, baseline.ManagementURL.String())
+	require.Nil(t, baseline.ManagementURL, "a throwaway baseline carries no endpoint")
 	require.Equal(t, uint16(iface.DefaultMTU), baseline.MTU)
 	require.Equal(t, iface.DefaultWgPort, baseline.WgPort)
 }
@@ -245,7 +245,7 @@ func TestUpdateConfigProvisionsAMissingIdentity(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "logged-out.json")
 	_, err := UpdateOrCreateConfig(ConfigInput{
 		ConfigPath:    path,
-		ManagementURL: "https://api.aurora-net.org:443",
+		ManagementURL: testManagementURL,
 	})
 	require.NoError(t, err)
 
@@ -256,7 +256,9 @@ func TestUpdateConfigProvisionsAMissingIdentity(t *testing.T) {
 	loggedOut.SSHKey = ""
 	require.NoError(t, WriteOutConfig(path, loggedOut))
 
-	cfg, err := UpdateOrCreateConfig(ConfigInput{ConfigPath: path})
+	cfg, err := UpdateOrCreateConfig(ConfigInput{
+		ManagementURL: testManagementURL,
+		ConfigPath:    path})
 	require.NoError(t, err)
 	require.NotEmpty(t, cfg.PrivateKey, "the write path did not provision an identity")
 	require.NotEmpty(t, cfg.SSHKey)
@@ -286,7 +288,7 @@ func TestWouldChangeIgnoresRestatedCertificatePaths(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "mtls.json")
 	_, err := UpdateOrCreateConfig(ConfigInput{
 		ConfigPath:        path,
-		ManagementURL:     "https://api.aurora-net.org:443",
+		ManagementURL:     testManagementURL,
 		ClientCertPath:    "/etc/auroranet/client.crt",
 		ClientCertKeyPath: "/etc/auroranet/client.key",
 	})
@@ -327,7 +329,7 @@ func TestReadConfigOrDefaultCarriesNoIdentity(t *testing.T) {
 // CreateInMemoryConfig is the opposite contract: its callers connect with what
 // they get back, so it does carry an identity.
 func TestCreateInMemoryConfigCarriesAnIdentity(t *testing.T) {
-	cfg, err := CreateInMemoryConfig(ConfigInput{ManagementURL: "https://api.aurora-net.org:443"})
+	cfg, err := CreateInMemoryConfig(ConfigInput{ManagementURL: testManagementURL})
 	require.NoError(t, err)
 
 	require.NotEmpty(t, cfg.PrivateKey)
@@ -338,7 +340,9 @@ func TestCreateInMemoryConfigCarriesAnIdentity(t *testing.T) {
 // It must not break loading, and the next write must drop it.
 func TestLegacyAdminURLIsIgnored(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "legacy.json")
-	_, err := UpdateOrCreateConfig(ConfigInput{ConfigPath: path})
+	_, err := UpdateOrCreateConfig(ConfigInput{
+		ManagementURL: testManagementURL,
+		ConfigPath:    path})
 	require.NoError(t, err)
 
 	raw, err := os.ReadFile(path)
@@ -354,7 +358,9 @@ func TestLegacyAdminURLIsIgnored(t *testing.T) {
 	require.NoError(t, err, "a legacy AdminURL key must not prevent loading the profile")
 
 	port := 51999
-	_, err = UpdateConfig(ConfigInput{ConfigPath: path, WireguardPort: &port})
+	_, err = UpdateConfig(ConfigInput{
+		ManagementURL: testManagementURL,
+		ConfigPath:    path, WireguardPort: &port})
 	require.NoError(t, err)
 
 	raw, err = os.ReadFile(path)
@@ -426,7 +432,7 @@ func TestWouldChangeIgnoresRestatedDefaultsOfUnsetFields(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "unset.json")
 			_, err := UpdateOrCreateConfig(ConfigInput{
 				ConfigPath:    path,
-				ManagementURL: "https://api.aurora-net.org:443",
+				ManagementURL: testManagementURL,
 			})
 			require.NoError(t, err)
 			unsetOnDisk(t, path, tt.field)
@@ -496,7 +502,7 @@ func TestServiceURLPortIsNormalizedNumerically(t *testing.T) {
 // which is the very deadlock this branch exists to remove, on another field.
 func TestWouldChangeIgnoresAnEmptiedListThatWasAlreadyAbsent(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "lists.json")
-	_, err := UpdateOrCreateConfig(ConfigInput{ConfigPath: path, ManagementURL: DefaultManagementURL})
+	_, err := UpdateOrCreateConfig(ConfigInput{ConfigPath: path, ManagementURL: testManagementURL})
 	require.NoError(t, err)
 
 	stored, err := GetExistingConfig(path)
@@ -513,7 +519,9 @@ func TestWouldChangeIgnoresAnEmptiedListThatWasAlreadyAbsent(t *testing.T) {
 	require.False(t, changed, "emptying a DNS label list the profile never had is not a change")
 
 	// A list that does hold something still moves when the request empties it.
-	withEntries, err := UpdateConfig(ConfigInput{ConfigPath: path, NATExternalIPs: []string{"1.2.3.4"}})
+	withEntries, err := UpdateConfig(ConfigInput{
+		ManagementURL: testManagementURL,
+		ConfigPath:    path, NATExternalIPs: []string{"1.2.3.4"}})
 	require.NoError(t, err)
 	require.Equal(t, []string{"1.2.3.4"}, withEntries.NATExternalIPs)
 

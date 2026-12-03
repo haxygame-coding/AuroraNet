@@ -113,7 +113,8 @@ func TestServer_SubcribeEvents(t *testing.T) {
 
 	ctx := internal.CtxInitState(context.Background())
 	ic := profilemanager.ConfigInput{
-		ConfigPath: tempDir + "/default.json",
+		ConfigPath:    tempDir + "/default.json",
+		ManagementURL: "https://mgm.example.com:443",
 	}
 
 	_, err := profilemanager.UpdateOrCreateConfig(ic)

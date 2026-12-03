@@ -27,7 +27,7 @@ func withTestSM(t *testing.T, fn func(sm *ServiceManager, id ipcauth.Identity)) 
 	withTempConfigDir(t, func(configDir string) {
 		withPatchedGlobals(t, configDir, func() {
 			sm := &ServiceManager{}
-			require.NoError(t, sm.CreateDefaultProfile())
+			require.NoError(t, sm.CreateDefaultProfile(testManagementURL))
 
 			userID, err := ipcauth.CurrentProcessIdentity()
 			require.NoError(t, err)
@@ -378,7 +378,7 @@ func withLegacyLayout(t *testing.T, fn func(sm *ServiceManager, configDir string
 	withTempConfigDir(t, func(configDir string) {
 		withPatchedGlobals(t, configDir, func() {
 			sm := &ServiceManager{}
-			require.NoError(t, sm.CreateDefaultProfile())
+			require.NoError(t, sm.CreateDefaultProfile(testManagementURL))
 			fn(sm, configDir)
 		})
 	})
@@ -952,7 +952,7 @@ func TestLoadAllProfiles_DefaultProfileIsNotNamedAfterItsFile(t *testing.T) {
 			t.Cleanup(func() { DefaultConfigPath = original })
 
 			sm := &ServiceManager{}
-			require.NoError(t, sm.CreateDefaultProfile())
+			require.NoError(t, sm.CreateDefaultProfile(testManagementURL))
 
 			profiles, err := sm.loadAllProfiles()
 			require.NoError(t, err)

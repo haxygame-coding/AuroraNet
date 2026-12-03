@@ -59,7 +59,7 @@ func TestServiceManager_CreateAndGetDefaultProfile(t *testing.T) {
 	withTempConfigDir(t, func(configDir string) {
 		withPatchedGlobals(t, configDir, func() {
 			sm := &ServiceManager{}
-			err := sm.CreateDefaultProfile()
+			err := sm.CreateDefaultProfile(testManagementURL)
 			assert.NoError(t, err)
 
 			state, err := sm.GetActiveProfileState()

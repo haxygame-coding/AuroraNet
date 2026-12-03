@@ -300,9 +300,12 @@ func copyFile(src, dst string, perm os.FileMode) error {
 	return nil
 }
 
-func (s *ServiceManager) CreateDefaultProfile() error {
+// CreateDefaultProfile creates the default profile against the given management
+// endpoint: a profile cannot exist without one.
+func (s *ServiceManager) CreateDefaultProfile(managementURL string) error {
 	_, err := UpdateOrCreateConfig(ConfigInput{
-		ConfigPath: DefaultConfigPath,
+		ConfigPath:    DefaultConfigPath,
+		ManagementURL: managementURL,
 	})
 
 	if err != nil {
