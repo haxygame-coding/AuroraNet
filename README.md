@@ -187,8 +187,8 @@ backup before every upgrade.
 
 ## Reporting a security issue
 
-Do not open a public issue. See [SECURITY.md](SECURITY.md) for the reporting
-process.
+Do not open a public issue. Report security issues privately to the project
+maintainers.
 
 ## License
 
