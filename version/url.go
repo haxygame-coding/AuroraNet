@@ -1,5 +1,5 @@
 package version
 
 const (
-	downloadURL = "https://app.aurora-net.org/install"
+	downloadURL = "https://github.com/haxygame-coding/AuroraNet/releases"
 )

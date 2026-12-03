@@ -29,8 +29,9 @@ const (
 
 	processExitWait = 10 * time.Second
 
-	msiDownloadURL = "https://github.com/haxygame-coding/AuroraNet/releases/download/v%version/auroranet_installer_%version_windows_%arch.msi"
-	exeDownloadURL = "https://github.com/haxygame-coding/AuroraNet/releases/download/v%version/auroranet_installer_%version_windows_%arch.exe"
+	// The release publishes the MSI only, so the updater always fetches it, whatever
+	// the installation type of the running client.
+	msiDownloadURL = "https://github.com/haxygame-coding/AuroraNet/releases/download/v%version/auroranet_%version_windows_%arch.msi"
 )
 
 var (
@@ -359,13 +360,7 @@ func startUIInSession(uiPath string, sessionID uint32) error {
 	return nil
 }
 
-func urlWithVersionArch(it Type, version string) string {
-	var url string
-	if it == TypeExe {
-		url = exeDownloadURL
-	} else {
-		url = msiDownloadURL
-	}
-	url = strings.ReplaceAll(url, "%version", version)
+func urlWithVersionArch(_ Type, version string) string {
+	url := strings.ReplaceAll(msiDownloadURL, "%version", version)
 	return strings.ReplaceAll(url, "%arch", runtime.GOARCH)
 }
