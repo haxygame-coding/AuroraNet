@@ -13,9 +13,7 @@ const httpAgent = "pkg/test"
 
 func TestNewUpdate(t *testing.T) {
 	version = "1.0.0"
-	svr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "10.0.0")
-	}))
+	svr := newReleaseServer("v10.0.0")
 	defer svr.Close()
 	versionURL = svr.URL
 
@@ -38,9 +36,7 @@ func TestNewUpdate(t *testing.T) {
 
 func TestDoNotUpdate(t *testing.T) {
 	version = "11.0.0"
-	svr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "10.0.0")
-	}))
+	svr := newReleaseServer("v10.0.0")
 	defer svr.Close()
 	versionURL = svr.URL
 
@@ -63,9 +59,7 @@ func TestDoNotUpdate(t *testing.T) {
 
 func TestDaemonUpdate(t *testing.T) {
 	version = "11.0.0"
-	svr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "11.0.0")
-	}))
+	svr := newReleaseServer("v11.0.0")
 	defer svr.Close()
 	versionURL = svr.URL
 
@@ -86,6 +80,14 @@ func TestDaemonUpdate(t *testing.T) {
 	if onUpdate != true {
 		t.Errorf("invalid daemon version check")
 	}
+}
+
+// newReleaseServer serves a GitHub release payload carrying the given tag.
+func newReleaseServer(tag string) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintf(w, `{"tag_name":%q}`, tag)
+	}))
 }
 
 func waitTimeout(wg *sync.WaitGroup) {

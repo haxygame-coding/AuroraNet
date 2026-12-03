@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/mail"
-	"strings"
 	"sync"
 	"time"
 
@@ -24,7 +22,7 @@ import (
 
 const (
 	// Version endpoints
-	managementVersionURL = "https://pkgs.netbird.io/releases/latest/version"
+	managementVersionURL = "https://api.github.com/repos/haxygame-coding/AuroraNet/releases/latest"
 	dashboardReleasesURL = "https://api.github.com/repos/haxygame-coding/AuroraNet-Dashboard/releases/latest"
 
 	// Cache TTL for version information
@@ -310,8 +308,8 @@ func (m *DefaultManager) fetchVersionInfo(ctx context.Context) (*VersionInfo, er
 		CurrentVersion: version.AuroraNetVersion(),
 	}
 
-	// Fetch management version from pkgs.netbird.io (plain text)
-	mgmtVersion, err := m.fetchPlainTextVersion(ctx, managementVersionURL)
+	// Fetch management version from the GitHub release feed
+	mgmtVersion, err := m.fetchGitHubRelease(ctx, managementVersionURL)
 	if err != nil {
 		log.WithContext(ctx).Warnf("failed to fetch management version: %v", err)
 	} else {
@@ -349,32 +347,6 @@ func isNewerVersion(currentVersion, latestVersion string) bool {
 	}
 
 	return latest.GreaterThan(current)
-}
-
-func (m *DefaultManager) fetchPlainTextVersion(ctx context.Context, url string) (string, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return "", fmt.Errorf("create request: %w", err)
-	}
-
-	req.Header.Set("User-Agent", "AuroraNet-Management/"+version.AuroraNetVersion())
-
-	resp, err := m.httpClient.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("execute request: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("unexpected status code: %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 100))
-	if err != nil {
-		return "", fmt.Errorf("read response: %w", err)
-	}
-
-	return strings.TrimSpace(string(body)), nil
 }
 
 func (m *DefaultManager) fetchGitHubRelease(ctx context.Context, url string) (string, error) {

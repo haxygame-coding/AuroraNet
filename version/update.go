@@ -1,8 +1,10 @@
 package version
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -12,11 +14,21 @@ import (
 
 const (
 	fetchPeriod = 30 * time.Minute
+
+	// maxVersionResponseSize bounds the release payload the feed may return.
+	maxVersionResponseSize = 64 << 10
 )
 
 var (
-	versionURL = "https://pkgs.netbird.io/releases/latest/version"
+	// versionURL is the release feed polled for the latest published version. It
+	// answers with a GitHub release payload, so the version comes from its tag.
+	versionURL = "https://api.github.com/repos/haxygame-coding/AuroraNet/releases/latest"
 )
+
+// latestRelease is the part of the GitHub release payload the check reads.
+type latestRelease struct {
+	TagName string `json:"tag_name"`
+}
 
 // Update fetch the version info periodically and notify the onUpdateListener in case the UI version or the
 // daemon version are deprecated
@@ -152,18 +164,25 @@ func (u *Update) fetchVersion() bool {
 		return false
 	}
 
-	if resp.ContentLength > 100 {
-		log.Errorf("too large response: %d", resp.ContentLength)
-		return false
-	}
-
-	content, err := io.ReadAll(resp.Body)
+	content, err := io.ReadAll(io.LimitReader(resp.Body, maxVersionResponseSize))
 	if err != nil {
 		log.Errorf("failed to read content: %s", err)
 		return false
 	}
 
-	latestAvailable, err := goversion.NewVersion(string(content))
+	var release latestRelease
+	if err := json.Unmarshal(content, &release); err != nil {
+		log.Errorf("failed to parse the release payload: %s", err)
+		return false
+	}
+
+	tag := strings.TrimSpace(release.TagName)
+	if tag == "" {
+		log.Errorf("release payload carries no tag name")
+		return false
+	}
+
+	latestAvailable, err := goversion.NewVersion(strings.TrimPrefix(tag, "v"))
 	if err != nil {
 		log.Errorf("failed to parse the version string: %s", err)
 		return false

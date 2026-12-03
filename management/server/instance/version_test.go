@@ -27,12 +27,14 @@ func (m *mockRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) 
 	m.callCount.Add(1)
 
 	var body string
-	if strings.Contains(req.URL.String(), "pkgs.netbird.io") {
-		// Plain text response for management version
-		body = m.managementVersion
-	} else if strings.Contains(req.URL.String(), "github.com") {
-		// JSON response for dashboard version
+	switch {
+	case strings.Contains(req.URL.Path, "AuroraNet-Dashboard"):
+		// JSON response for the dashboard release
 		jsonResp, _ := json.Marshal(githubRelease{TagName: "v" + m.dashboardVersion})
+		body = string(jsonResp)
+	case strings.Contains(req.URL.Path, "AuroraNet"):
+		// JSON response for the management release
+		jsonResp, _ := json.Marshal(githubRelease{TagName: "v" + m.managementVersion})
 		body = string(jsonResp)
 	}
 
