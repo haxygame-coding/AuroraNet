@@ -33,7 +33,7 @@ const (
 
 	quitDownTimeout = 5 * time.Second
 
-	urlDocs = "https://docs.aurora-net.org"
+	urlDocs = "https://aurora-net.org/wiki/"
 )
 
 // TrayServices bundles the services the tray menu needs, grouped so NewTray

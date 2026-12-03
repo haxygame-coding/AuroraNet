@@ -494,7 +494,7 @@ func openURL(cmd *cobra.Command, verificationURIComplete, userCode string, noBro
 	if !noBrowser {
 		if err := util.OpenBrowser(verificationURIComplete); err != nil {
 			cmd.Println("\nAlternatively, you may want to use a setup key, see:\n\n" +
-				"https://docs.aurora-net.org/how-to/register-machines-using-setup-keys")
+				"https://aurora-net.org/wiki/join.html#setup-key")
 		}
 	}
 }
