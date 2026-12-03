@@ -1,6 +1,6 @@
 [project]
-default_license = "BSD-3-Clause"
+default_license = "Apache-2.0"
 
 [[files]]
-paths = ["management/", "signal/", "relay/"]
+paths = ["management/", "signal/", "relay/", "proxy/", "combined/", "tools/idp-migrate/"]
 license = "AGPL-3.0-only"

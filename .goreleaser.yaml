@@ -304,7 +304,7 @@ nfpms:
   - maintainer: AuroraNet <dev@aurora-net.org>
     description: AuroraNet client.
     homepage: https://aurora-net.org/
-    license: BSD-3-Clause
+    license: Apache-2.0
     vendor: AuroraNet
     id: auroranet_deb
     bindir: /usr/bin
@@ -328,7 +328,7 @@ nfpms:
     maintainer: AuroraNet <dev@aurora-net.org>
     description: AuroraNet client.
     homepage: https://aurora-net.org/
-    license: BSD-3-Clause
+    license: Apache-2.0
     vendor: AuroraNet
     id: auroranet_rpm_amd64
     bindir: /usr/bin

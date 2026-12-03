@@ -54,7 +54,7 @@ mkdir "$staging/third_party"
 if [ -n "$component_license" ]; then
 	cp "$repo_root/$component_license" "$staging/AGPL-3.0.txt"
 fi
-cp "$repo_root/LICENSE" "$staging/BSD-3-Clause.txt"
+cp "$repo_root/LICENSE" "$staging/Apache-2.0.txt"
 if [ "$web" = true ]; then
 	node "$repo_root/proxy/web/scripts/third-party-licenses.mjs" >"$staging/Web-THIRD-PARTY-LICENSES"
 fi

@@ -65,7 +65,7 @@ class Auroranet < Formula
   desc "AuroraNet client"
   homepage "https://aurora-net.org/"
   version "${VERSION}"
-  license "BSD-3-Clause"
+  license "Apache-2.0"
 
   on_linux do
     on_arm do

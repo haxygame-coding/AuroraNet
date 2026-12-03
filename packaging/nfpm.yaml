@@ -11,7 +11,7 @@ description: |
   systemd service (auroranet.service).
 vendor: AuroraNet
 homepage: https://aurora-net.org
-license: BSD-3-Clause
+license: Apache-2.0
 provides:
   - auroranet
 conflicts:
