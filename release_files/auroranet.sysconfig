@@ -1,6 +1,6 @@
 # Environment for the auroranet client service (auroranet.service).
 # Every "auroranet up" flag has an NB_* equivalent; see
-# https://docs.aurora-net.org/get-started/cli#environment-variables
+# https://aurora-net.org/wiki/configuration.html#environment
 #
 # Red Hat Enterprise Linux 9 ships the in-kernel WireGuard module as a
 # Technology Preview and taints the kernel when it loads. For a fully
