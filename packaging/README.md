@@ -9,14 +9,14 @@ the released artifacts.
 | --- | --- | --- |
 | Linux — Debian/Ubuntu | amd64 | `.deb` |
 | Linux — Arch | x86_64 | `.pkg.tar.zst` |
-| Linux — other distributions | amd64, arm64, 386 | `.tar.gz` |
+| Linux — other distributions | amd64, 386 | `.tar.gz` |
 | Windows 10/11 | x64 | `.msi` |
 | Server (Docker) | linux/amd64 | GHCR images |
 
-The client is CLI-only: no desktop GUI is shipped. macOS, FreeBSD, Linux on
-armv6/armv7 and Windows on ARM are not built or released. The `install.sh`
-script refuses those systems instead of downloading a missing archive, and the
-CI build matrix in `.github/workflows/ci.yml` covers exactly the targets above.
+The client is CLI-only: no desktop GUI is shipped. ARM is not supported, on the
+server or on the client, and macOS and FreeBSD are not supported either. The
+`install.sh` script refuses those systems instead of downloading a missing
+archive.
 
 ## Server (Docker Compose)
 

@@ -34,12 +34,12 @@ Typical path:
 | --- | --- | --- |
 | Linux: Debian/Ubuntu | amd64 | `.deb` |
 | Linux: Arch | x86_64 | `.pkg.tar.zst` |
-| Linux: other distributions | amd64, arm64, 386 | `.tar.gz` |
+| Linux: other distributions | amd64, 386 | `.tar.gz` |
 | Windows 10/11 | x64 | `.msi` |
 | Server | linux/amd64 | Docker images on GHCR |
 
-The following are **not** supported: macOS, FreeBSD, Linux armv6/armv7, Windows
-on ARM, and desktop graphical interfaces. The `install.sh` script explicitly
+ARM is **not** supported, on the server or on the client, and neither are macOS,
+FreeBSD or desktop graphical interfaces. The `install.sh` script explicitly
 refuses those systems.
 
 ## Conventions used in these guides

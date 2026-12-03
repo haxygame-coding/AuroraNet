@@ -37,13 +37,20 @@ directory.
 
 ```bash
 mkdir -p ~/auroranet && cd ~/auroranet
-curl -fsSL https://raw.githubusercontent.com/haxygame-coding/AuroraNet/main/infrastructure_files/getting-started.sh \
-  | sudo AURORANET_DOMAIN=vpn.example.com AURORANET_EMAIL=you@example.com AURORANET_NON_INTERACTIVE=true bash
+curl -fsSL https://raw.githubusercontent.com/haxygame-coding/AuroraNet/main/infrastructure_files/getting-started.sh | sudo \
+  AURORANET_DOMAIN=vpn.example.com \
+  AURORANET_EMAIL=you@example.com \
+  AURORANET_NON_INTERACTIVE=true \
+  bash
 ```
 
-Replace `vpn.example.com` with a name that already resolves to the host, and the
-address with a real one: it receives Let's Encrypt expiry notices. To read the
-script before running it, download it with `curl -fsSLO` and open it.
+**The install fails unless both placeholders are replaced.** `vpn.example.com`
+must already resolve to the host, and `you@example.com` must be a real mailbox:
+it receives Let's Encrypt expiry notices. With the placeholders left in, no
+certificate is issued and the dashboard stays unreachable. Remove
+`AURORANET_NON_INTERACTIVE=true` to have the script prompt for both values
+instead. To read the script before running it, download it with `curl -fsSLO`
+and open it.
 
 The installer brings up Traefik, the dashboard and the management server, and
 obtains a TLS certificate. When it finishes, open `https://vpn.example.com`. The
@@ -71,7 +78,7 @@ sudo apt install ./auroranet_0.71.6_amd64.deb
 sudo pacman -U https://github.com/haxygame-coding/AuroraNet/releases/download/v0.71.6/auroranet-0.71.6-1-x86_64.pkg.tar.zst
 ```
 
-**Other Linux distributions (amd64, arm64, 386)**
+**Other Linux distributions (amd64, 386)**
 
 ```bash
 curl -fsSL https://github.com/haxygame-coding/AuroraNet/releases/download/v0.71.6/auroranet_0.71.6_linux_amd64.tar.gz \
@@ -144,11 +151,12 @@ through the relay.
 | --- | --- | --- |
 | Linux: Debian / Ubuntu | amd64 | `.deb` |
 | Linux: Arch | x86_64 | `.pkg.tar.zst` |
-| Linux: other distributions | amd64, arm64, 386 | `.tar.gz` |
+| Linux: other distributions | amd64, 386 | `.tar.gz` |
 | Windows 10/11 | x64 | `.msi` |
 | Server | linux/amd64 | Docker images on GHCR |
 
-macOS, FreeBSD, Linux armv6/armv7 and Windows on ARM are not supported.
+ARM is not supported, on the server or the client. macOS, FreeBSD, armv6/armv7
+Linux and Windows on ARM are unsupported too.
 
 ## Documentation
 

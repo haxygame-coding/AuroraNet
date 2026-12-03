@@ -9,9 +9,9 @@ the package, a systemd service. There is no graphical interface.
 | --- | --- | --- |
 | Debian / Ubuntu | amd64 | `auroranet_<VERSION>_amd64.deb` |
 | Arch Linux | x86_64 | `auroranet-<VERSION>-1-x86_64.pkg.tar.zst` |
-| Other distributions | amd64, arm64, 386 | `auroranet_<VERSION>_linux_<ARCH>.tar.gz` |
+| Other distributions | amd64, 386 | `auroranet_<VERSION>_linux_<ARCH>.tar.gz` |
 
-macOS, FreeBSD, and Linux armv6/armv7 are not supported.
+ARM is not supported, and neither are macOS or FreeBSD.
 
 ## Prerequisites
 
@@ -61,7 +61,7 @@ sudo auroranet service install
 sudo auroranet service start
 ```
 
-Replace `amd64` with `arm64` or `386` for the target machine. The `.tar.gz`
+Replace `amd64` with `386` for 32-bit x86; ARM is not supported. The `.tar.gz`
 archives are produced by the release pipeline: if they are missing from the
 assets of the version you want, use the `.deb`, the Arch package, or wait for the
 next release.
