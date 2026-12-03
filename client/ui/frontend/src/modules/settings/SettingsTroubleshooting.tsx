@@ -29,7 +29,7 @@ import type { AnonymizeLevel, DebugStage } from "@/contexts/DebugBundleContext";
 import { useDebugBundleContext } from "@/contexts/DebugBundleContext";
 import { SectionGroup, SettingsBottomBar } from "@/modules/settings/SettingsSection.tsx";
 
-const SUPPORT_DOCS_URL = "https://docs.aurora-net.org/help/report-bug-issues";
+const SUPPORT_DOCS_URL = "https://aurora-net.org/wiki/troubleshooting.html";
 
 const ANONYMIZE_LEVELS: { value: AnonymizeLevel; icon: LucideIcon }[] = [
     { value: "none", icon: ShieldOff },
