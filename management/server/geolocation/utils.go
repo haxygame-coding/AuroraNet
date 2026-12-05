@@ -10,8 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"strings"
@@ -176,25 +176,19 @@ func downloadFile(url, filepath string) error {
 	return err
 }
 
-func getFilenameFromURL(url string) (string, error) {
-	resp, err := http.Head(url)
+// getFilenameFromURL returns the name an archive is published under: the last
+// segment of the URL path. A mirror only has to keep that name in the URL, which
+// the release assets do.
+func getFilenameFromURL(rawURL string) (string, error) {
+	parsed, err := url.Parse(rawURL)
 	if err != nil {
 		return "", err
 	}
 
-	defer resp.Body.Close()
-
-	contentDisposition := resp.Header.Get("Content-Disposition")
-	if contentDisposition == "" {
-		return "", fmt.Errorf("no Content-Disposition header in response from %s", url)
+	filename := path.Base(parsed.Path)
+	if filename == "" || filename == "." || filename == "/" {
+		return "", fmt.Errorf("no filename in URL %s", rawURL)
 	}
-
-	_, params, err := mime.ParseMediaType(contentDisposition)
-	if err != nil {
-		return "", err
-	}
-
-	filename := params["filename"]
 
 	return filename, nil
 }

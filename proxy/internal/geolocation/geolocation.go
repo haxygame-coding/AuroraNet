@@ -16,7 +16,7 @@ const (
 	// EnvDisable disables geolocation lookups entirely when set to a truthy value.
 	EnvDisable = "NB_PROXY_DISABLE_GEOLOCATION"
 
-	mmdbGlob = "GeoLite2-City_*.mmdb"
+	mmdbGlob = "GeoLite2-City*.mmdb"
 )
 
 type record struct {

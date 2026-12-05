@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"strconv"
+	"strings"
 
 	log "github.com/sirupsen/logrus"
 	"gorm.io/driver/sqlite"
@@ -16,15 +17,42 @@ import (
 )
 
 const (
-	geoLiteCityTarGZURL     = "https://pkgs.netbird.io/geolocation-dbs/GeoLite2-City/download?suffix=tar.gz"
-	geoLiteCityZipURL       = "https://pkgs.netbird.io/geolocation-dbs/GeoLite2-City-CSV/download?suffix=zip"
-	geoLiteCitySha256TarURL = "https://pkgs.netbird.io/geolocation-dbs/GeoLite2-City/download?suffix=tar.gz.sha256"
-	geoLiteCitySha256ZipURL = "https://pkgs.netbird.io/geolocation-dbs/GeoLite2-City-CSV/download?suffix=zip.sha256"
-	geoLiteCityMMDB         = "GeoLite2-City.mmdb"
-	geoLiteCityCSV          = "GeoLite2-City-Locations-en.csv"
+	// The City snapshots are published as release assets. AURORANET_GEOLITE_MMDB_URL
+	// and AURORANET_GEOLITE_CITY_CSV_URL replace them when the files are served
+	// from a mirror, and a copy placed in the data directory is used as is.
+	geoLiteCityMMDBDefaultURL = "https://github.com/haxygame-coding/AuroraNet/releases/download/geolite-2026-12/GeoLite2-City_20261204.tar.gz"
+	geoLiteCityCSVDefaultURL  = "https://github.com/haxygame-coding/AuroraNet/releases/download/geolite-2026-12/GeoLite2-City-CSV_20261204.zip"
+
+	envGeoLiteCityMMDBURL = "AURORANET_GEOLITE_MMDB_URL"
+	envGeoLiteCityCSVURL  = "AURORANET_GEOLITE_CITY_CSV_URL"
+
+	geoLiteCityMMDB = "GeoLite2-City.mmdb"
+	geoLiteCityCSV  = "GeoLite2-City-Locations-en.csv"
 
 	geonamesCsvFields = 14
 )
+
+// geoLiteCityTarGZURL is the archive holding the City MMDB.
+func geoLiteCityTarGZURL() string {
+	if v := strings.TrimSpace(os.Getenv(envGeoLiteCityMMDBURL)); v != "" {
+		return v
+	}
+	return geoLiteCityMMDBDefaultURL
+}
+
+// geoLiteCityZipURL is the archive holding the City locations CSV.
+func geoLiteCityZipURL() string {
+	if v := strings.TrimSpace(os.Getenv(envGeoLiteCityCSVURL)); v != "" {
+		return v
+	}
+	return geoLiteCityCSVDefaultURL
+}
+
+// geoLiteCitySha256TarURL is the checksum published next to the MMDB archive.
+func geoLiteCitySha256TarURL() string { return geoLiteCityTarGZURL() + ".sha256" }
+
+// geoLiteCitySha256ZipURL is the checksum published next to the CSV archive.
+func geoLiteCitySha256ZipURL() string { return geoLiteCityZipURL() + ".sha256" }
 
 // loadGeolocationDatabases loads the MaxMind databases.
 func loadGeolocationDatabases(ctx context.Context, dataDir string, mmdbFile string, geonamesdbFile string) error {
@@ -45,8 +73,8 @@ func loadGeolocationDatabases(ctx context.Context, dataDir string, mmdbFile stri
 				return copyFile(path.Join(dst, geoLiteCityMMDB), path.Join(dataDir, mmdbFile))
 			}
 			if err := loadDatabase(
-				geoLiteCitySha256TarURL,
-				geoLiteCityTarGZURL,
+				geoLiteCitySha256TarURL(),
+				geoLiteCityTarGZURL(),
 				extractFunc,
 			); err != nil {
 				return err
@@ -62,8 +90,8 @@ func loadGeolocationDatabases(ctx context.Context, dataDir string, mmdbFile stri
 			}
 
 			if err := loadDatabase(
-				geoLiteCitySha256ZipURL,
-				geoLiteCityZipURL,
+				geoLiteCitySha256ZipURL(),
+				geoLiteCityZipURL(),
 				extractFunc,
 			); err != nil {
 				return err

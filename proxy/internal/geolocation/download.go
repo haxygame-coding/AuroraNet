@@ -8,9 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
+	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -19,16 +20,30 @@ import (
 )
 
 const (
-	mmdbTarGZURL  = "https://pkgs.netbird.io/geolocation-dbs/GeoLite2-City/download?suffix=tar.gz"
-	mmdbSha256URL = "https://pkgs.netbird.io/geolocation-dbs/GeoLite2-City/download?suffix=tar.gz.sha256"
+	// mmdbArchiveDefaultURL is the City snapshot published as a release asset.
+	// AURORANET_GEOLITE_MMDB_URL replaces it when the file is served elsewhere.
+	mmdbArchiveDefaultURL = "https://github.com/haxygame-coding/AuroraNet/releases/download/geolite-2026-12/GeoLite2-City_20261204.tar.gz"
+	envMMDBURL            = "AURORANET_GEOLITE_MMDB_URL"
+
 	mmdbInnerName = "GeoLite2-City.mmdb"
 
 	downloadTimeout = 2 * time.Minute
 	maxMMDBSize     = 256 << 20 // 256 MB
 )
 
+// mmdbArchiveURL is the archive the City MMDB is downloaded from.
+func mmdbArchiveURL() string {
+	if v := strings.TrimSpace(os.Getenv(envMMDBURL)); v != "" {
+		return v
+	}
+	return mmdbArchiveDefaultURL
+}
+
+// mmdbChecksumURL is the checksum published next to the archive.
+func mmdbChecksumURL() string { return mmdbArchiveURL() + ".sha256" }
+
 // ensureMMDB checks for an existing MMDB file in dataDir. If none is found,
-// it downloads from pkgs.netbird.io with SHA256 verification.
+// it downloads the published archive with SHA256 verification.
 func ensureMMDB(logger *log.Logger, dataDir string) (string, error) {
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		return "", fmt.Errorf("create geo data directory %s: %w", dataDir, err)
@@ -41,14 +56,15 @@ func ensureMMDB(logger *log.Logger, dataDir string) (string, error) {
 		return mmdbPath, nil
 	}
 
-	logger.Info("geolocation database not found, downloading from pkgs.netbird.io")
+	logger.Info("geolocation database not found, downloading the published snapshot")
 	return downloadMMDB(logger, dataDir)
 }
 
 func downloadMMDB(logger *log.Logger, dataDir string) (string, error) {
 	client := &http.Client{Timeout: downloadTimeout}
 
-	datedName, err := fetchRemoteFilename(client, mmdbTarGZURL)
+	archiveURL := mmdbArchiveURL()
+	datedName, err := archiveName(archiveURL)
 	if err != nil {
 		return "", fmt.Errorf("get remote filename: %w", err)
 	}
@@ -63,7 +79,7 @@ func downloadMMDB(logger *log.Logger, dataDir string) (string, error) {
 	defer os.RemoveAll(tmp)
 
 	checksumFile := filepath.Join(tmp, "checksum.sha256")
-	if err := downloadToFile(client, mmdbSha256URL, checksumFile); err != nil {
+	if err := downloadToFile(client, mmdbChecksumURL(), checksumFile); err != nil {
 		return "", fmt.Errorf("download checksum: %w", err)
 	}
 
@@ -74,7 +90,7 @@ func downloadMMDB(logger *log.Logger, dataDir string) (string, error) {
 
 	tarFile := filepath.Join(tmp, datedName)
 	logger.Debugf("downloading geolocation database (%s)", datedName)
-	if err := downloadToFile(client, mmdbTarGZURL, tarFile); err != nil {
+	if err := downloadToFile(client, archiveURL, tarFile); err != nil {
 		return "", fmt.Errorf("download database: %w", err)
 	}
 
@@ -100,30 +116,17 @@ func deriveMMDBFilename(tarName string) string {
 	return base + ".mmdb"
 }
 
-func fetchRemoteFilename(client *http.Client, url string) (string, error) {
-	resp, err := client.Head(url)
+// archiveName is the name an archive is published under: the last segment of
+// its URL path.
+func archiveName(rawURL string) (string, error) {
+	parsed, err := url.Parse(rawURL)
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("HEAD request: HTTP %d", resp.StatusCode)
-	}
-
-	cd := resp.Header.Get("Content-Disposition")
-	if cd == "" {
-		return "", errors.New("no Content-Disposition header")
-	}
-
-	_, params, err := mime.ParseMediaType(cd)
-	if err != nil {
-		return "", fmt.Errorf("parse Content-Disposition: %w", err)
-	}
-
-	name := filepath.Base(params["filename"])
-	if name == "" || name == "." {
-		return "", errors.New("no filename in Content-Disposition")
+	name := path.Base(parsed.Path)
+	if name == "" || name == "." || name == "/" {
+		return "", fmt.Errorf("no filename in URL %s", rawURL)
 	}
 	return name, nil
 }

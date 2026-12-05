@@ -69,13 +69,13 @@ const (
 
 func NewGeolocation(ctx context.Context, dataDir string, autoUpdate bool) (Geolocation, error) {
 	mmdbGlobPattern := filepath.Join(dataDir, mmdbPattern)
-	mmdbFile, err := getDatabaseFilename(ctx, geoLiteCityTarGZURL, mmdbGlobPattern, autoUpdate)
+	mmdbFile, err := getDatabaseFilename(ctx, geoLiteCityTarGZURL(), mmdbGlobPattern, autoUpdate)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get database filename: %v", err)
 	}
 
 	geonamesDbGlobPattern := filepath.Join(dataDir, geonamesdbPattern)
-	geonamesDbFile, err := getDatabaseFilename(ctx, geoLiteCityZipURL, geonamesDbGlobPattern, autoUpdate)
+	geonamesDbFile, err := getDatabaseFilename(ctx, geoLiteCityZipURL(), geonamesDbGlobPattern, autoUpdate)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get database filename: %v", err)
 	}
