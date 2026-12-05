@@ -11,7 +11,7 @@ Windows on ARM, Windows 7/8, and the x86 architecture are not supported.
 From the GitHub release, take:
 
 ```text
-auroranet_0.71.6_windows_amd64.msi
+auroranet_0.72.6_windows_amd64.msi
 ```
 
 Verify `SHA256SUMS` and its GPG signature before installing when possible.

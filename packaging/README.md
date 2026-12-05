@@ -53,21 +53,21 @@ The dashboard and the management API are served from the same FQDN over 443.
 Debian/Ubuntu:
 
 ```bash
-sudo apt install ./auroranet_0.71.6_amd64.deb
+sudo apt install ./auroranet_0.72.6_amd64.deb
 sudo auroranet up --setup-key <KEY> --management-url https://vpn.aurora-net.org
 ```
 
 Arch:
 
 ```bash
-sudo pacman -U auroranet-0.71.6-1-x86_64.pkg.tar.zst
+sudo pacman -U auroranet-0.72.6-1-x86_64.pkg.tar.zst
 sudo auroranet up --setup-key <KEY> --management-url https://vpn.aurora-net.org
 ```
 
 Other distributions (binary archive):
 
 ```bash
-tar -xzf auroranet_0.71.6_linux_amd64.tar.gz
+tar -xzf auroranet_0.72.6_linux_amd64.tar.gz
 sudo install -m 0755 auroranet /usr/local/bin/auroranet
 sudo auroranet service install
 sudo auroranet up --setup-key <KEY> --management-url https://vpn.aurora-net.org
@@ -78,7 +78,7 @@ unit, enabled on install. Files live in `/etc/auroranet` and `/var/lib/auroranet
 
 ## Windows client
 
-Windows 10/11 x64: install `auroranet_0.71.6_windows_amd64.msi`, then run in an
+Windows 10/11 x64: install `auroranet_0.72.6_windows_amd64.msi`, then run in an
 elevated PowerShell:
 
 ```powershell

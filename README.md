@@ -68,27 +68,27 @@ enrolling.
 **Debian / Ubuntu (amd64)**
 
 ```bash
-curl -fsSLO https://github.com/haxygame-coding/AuroraNet/releases/download/v0.71.6/auroranet_0.71.6_amd64.deb
-sudo apt install ./auroranet_0.71.6_amd64.deb
+curl -fsSLO https://github.com/haxygame-coding/AuroraNet/releases/download/v0.72.6/auroranet_0.72.6_amd64.deb
+sudo apt install ./auroranet_0.72.6_amd64.deb
 ```
 
 **Arch Linux (x86_64)**
 
 ```bash
-sudo pacman -U https://github.com/haxygame-coding/AuroraNet/releases/download/v0.71.6/auroranet-0.71.6-1-x86_64.pkg.tar.zst
+sudo pacman -U https://github.com/haxygame-coding/AuroraNet/releases/download/v0.72.6/auroranet-0.72.6-1-x86_64.pkg.tar.zst
 ```
 
 **Other Linux distributions (amd64, 386)**
 
 ```bash
-curl -fsSL https://github.com/haxygame-coding/AuroraNet/releases/download/v0.71.6/auroranet_0.71.6_linux_amd64.tar.gz \
+curl -fsSL https://github.com/haxygame-coding/AuroraNet/releases/download/v0.72.6/auroranet_0.72.6_linux_amd64.tar.gz \
   | sudo tar -xz -C /usr/local/bin auroranet
 sudo auroranet service install && sudo auroranet service start
 ```
 
 **Windows 10/11 (x64)**
 
-Download `auroranet_0.71.6_windows_amd64.msi` from the
+Download `auroranet_0.72.6_windows_amd64.msi` from the
 [releases page](https://github.com/haxygame-coding/AuroraNet/releases). The MSI
 is not Authenticode-signed, so SmartScreen shows a warning: verify the SHA-256
 checksum against `SHA256SUMS` before installing.
@@ -109,13 +109,14 @@ device needs a key that only exists after the dashboard is reachable. Once you
 hold that key, installing and joining are one command on the target machine:
 
 ```bash
-curl -fsSLO https://github.com/haxygame-coding/AuroraNet/releases/download/v0.71.6/auroranet_0.71.6_amd64.deb \
-  && sudo apt install -y ./auroranet_0.71.6_amd64.deb \
+curl -fsSLO https://github.com/haxygame-coding/AuroraNet/releases/download/v0.72.6/auroranet_0.72.6_amd64.deb \
+  && sudo apt install -y ./auroranet_0.72.6_amd64.deb \
   && sudo auroranet up --management-url https://vpn.example.com --setup-key <KEY>
 ```
 
-`--management-url` is required as long as the compiled default
-(`https://api.aurora-net.org`) does not point at your server. To keep the key out
+`--management-url` is required: a fresh profile has no default management URL,
+because a compiled-in one would point every deployment at somebody else's
+server. To keep the key out
 of your shell history, write it to a root-only file and pass
 `--setup-key-file /root/aurora.key`. Without a key, `auroranet up` starts a
 browser SSO login instead.
@@ -202,3 +203,13 @@ _WireGuard_ and the _WireGuard_ logo are [registered
 trademarks](https://www.wireguard.com/trademark-policy/) of Jason A. Donenfeld.
 AuroraNet is an independent project and is not affiliated with or endorsed by
 the WireGuard project.
+
+## Geolocation data
+
+The country and city data behind geolocation policies comes from
+[GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data) by
+[MaxMind](https://www.maxmind.com). GeoLite2 data is licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The snapshots
+served with the AuroraNet releases are redistributed unchanged under the same
+license; a deployment may also download them straight from MaxMind or point
+`AURORANET_GEOLITE_MMDB_URL` and `AURORANET_GEOLITE_CITY_CSV_URL` at a mirror.

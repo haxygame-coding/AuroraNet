@@ -39,7 +39,7 @@ sudo modprobe tun
 Download the `.deb` from the GitHub release, then:
 
 ```bash
-sudo apt install ./auroranet_0.71.6_amd64.deb
+sudo apt install ./auroranet_0.72.6_amd64.deb
 ```
 
 The post-install script registers and starts the `auroranet` service.
@@ -47,7 +47,7 @@ The post-install script registers and starts the `auroranet` service.
 ### Arch Linux
 
 ```bash
-sudo pacman -U auroranet-0.71.6-1-x86_64.pkg.tar.zst
+sudo pacman -U auroranet-0.72.6-1-x86_64.pkg.tar.zst
 ```
 
 The `post_install` hook installs and starts the service.
@@ -55,7 +55,7 @@ The `post_install` hook installs and starts the service.
 ### Binary archive (other distributions)
 
 ```bash
-tar -xzf auroranet_0.71.6_linux_amd64.tar.gz
+tar -xzf auroranet_0.72.6_linux_amd64.tar.gz
 sudo install -m 0755 auroranet /usr/local/bin/auroranet
 sudo auroranet service install
 sudo auroranet service start

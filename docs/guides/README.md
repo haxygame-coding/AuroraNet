@@ -1,7 +1,7 @@
 # AuroraNet Guides
 
 Practical documentation for installing, joining, and operating AuroraNet.
-It describes version **0.71.6** (November 2026) and the
+It describes version **0.72.6** (December 2026) and the
 `haxygame-coding/AuroraNet` repository.
 
 AuroraNet is a WireGuard-based overlay network: a management server
@@ -60,7 +60,7 @@ refuses those systems.
   not resolve to your server, always pass `--management-url`.
 - The `.tar.gz` client archives are produced by the release pipeline: check that
   they are present in the assets of the version you downloaded. The `.deb`,
-  Arch package, and MSI for 0.71.6 are published.
+  Arch package, and MSI for 0.72.6 are published.
 - `release_files/install.sh` is legacy: on Debian/Ubuntu it still configures a
   `pkgs.netbird.io` repository and tries to install a UI that is no longer
   published. Prefer the release artifacts described in these guides.
