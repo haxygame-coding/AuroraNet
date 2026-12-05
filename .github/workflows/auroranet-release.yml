@@ -134,6 +134,14 @@ jobs:
         with:
           files: dist/release/*
           generate_release_notes: true
+          # Every release is a prerelease, and the body is prepended to the
+          # generated notes, so the warning stays at the top of the notes.
+          prerelease: true
+          body: |
+            > [!CAUTION]
+            > **PRE-ALPHA RELEASE — DO NOT USE IN PRODUCTION**
+            >
+            > This software is under active early development. Expect critical bugs, instability, and breaking changes across upcoming updates. Intended strictly for testing and homelab environments only.
 
       # The tap only exists once HOMEBREW_TAP_GITHUB_TOKEN can write to it; the
       # step is skipped rather than failing the release when it is absent.
