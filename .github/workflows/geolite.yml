@@ -1,0 +1,59 @@
+name: GeoLite2 Snapshots
+
+on:
+  schedule:
+    # MaxMind refreshes the City snapshots weekly; a snapshot is 78 MB across two
+    # assets, so the defaults follow it once a month instead of every digest.
+    - cron: "0 4 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: geolite
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish and update the defaults
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # The schedule would fail red every month on a repository without the two
+      # MaxMind values, so it is skipped instead, the way the release workflow
+      # skips the Homebrew tap when its token is absent.
+      - name: Check MaxMind credentials
+        id: credentials
+        env:
+          MAXMIND_ACCOUNT_ID: ${{ secrets.MAXMIND_ACCOUNT_ID }}
+          MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
+        run: |
+          if [ -z "$MAXMIND_ACCOUNT_ID" ] || [ -z "$MAXMIND_LICENSE_KEY" ]; then
+            echo "::notice::MAXMIND_ACCOUNT_ID or MAXMIND_LICENSE_KEY is not set, skipping the snapshot update"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish the latest snapshots
+        if: steps.credentials.outputs.skip != 'true'
+        env:
+          MAXMIND_ACCOUNT_ID: ${{ secrets.MAXMIND_ACCOUNT_ID }}
+          MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./release_files/publish-geolite.sh --update-code
+
+      - name: Commit the new default URLs
+        if: steps.credentials.outputs.skip != 'true'
+        run: |
+          if git diff --quiet; then
+            echo "the defaults already point at the latest snapshot"
+            exit 0
+          fi
+          snapshot="$(grep -oE 'GeoLite2-City_[0-9]{8}\.tar\.gz' proxy/internal/geolocation/download.go \
+            | grep -oE '[0-9]{8}' | head -n 1)"
+          git config user.name "AuroraNet"
+          git config user.email "dev@aurora-net.org"
+          git add management/server/geolocation/database.go proxy/internal/geolocation/download.go
+          git commit -m "Point the geolocation defaults at GeoLite2 ${snapshot}"
+          git push
