@@ -1,12 +1,15 @@
 package instance
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/mail"
+	"strings"
 	"sync"
 	"time"
 
@@ -21,8 +24,9 @@ import (
 )
 
 const (
-	// Version endpoints
-	managementVersionURL = "https://api.github.com/repos/haxygame-coding/AuroraNet/releases/latest"
+	// Version endpoints. The management one lists the releases because GitHub
+	// answers /releases/latest with a 404 when every release is a prerelease.
+	managementVersionURL = "https://api.github.com/repos/haxygame-coding/AuroraNet/releases?per_page=20"
 	dashboardReleasesURL = "https://api.github.com/repos/haxygame-coding/AuroraNet-Dashboard/releases/latest"
 
 	// Cache TTL for version information
@@ -30,6 +34,9 @@ const (
 
 	// HTTP client timeout
 	httpTimeout = 5 * time.Second
+
+	// maxReleaseResponseSize bounds the release payload the feed may return.
+	maxReleaseResponseSize = 256 << 10
 )
 
 // VersionInfo contains version information for AuroraNet components
@@ -368,16 +375,47 @@ func (m *DefaultManager) fetchGitHubRelease(ctx context.Context, url string) (st
 		return "", fmt.Errorf("unexpected status code: %d", resp.StatusCode)
 	}
 
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxReleaseResponseSize))
+	if err != nil {
+		return "", fmt.Errorf("read response: %w", err)
+	}
+
+	// The feed is either a single release or a list of them.
+	if trimmed := bytes.TrimSpace(body); len(trimmed) > 0 && trimmed[0] == '[' {
+		var releases []githubRelease
+		if err := json.Unmarshal(trimmed, &releases); err != nil {
+			return "", fmt.Errorf("decode response: %w", err)
+		}
+
+		for _, release := range releases {
+			if tag, ok := versionTag(release.TagName); ok {
+				return tag, nil
+			}
+		}
+
+		return "", errors.New("the release feed carries no version tag")
+	}
+
 	var release githubRelease
-	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
+	if err := json.Unmarshal(body, &release); err != nil {
 		return "", fmt.Errorf("decode response: %w", err)
 	}
 
-	// Remove 'v' prefix if present
-	tag := release.TagName
-	if len(tag) > 0 && tag[0] == 'v' {
-		tag = tag[1:]
+	tag, ok := versionTag(release.TagName)
+	if !ok {
+		return "", fmt.Errorf("the release feed carries no version tag: %q", release.TagName)
 	}
 
 	return tag, nil
+}
+
+// versionTag strips the tag prefix and reports whether the tag names a version.
+// Data snapshot releases, such as geolite-YYYY-MM, are not versions.
+func versionTag(tag string) (string, bool) {
+	tag = strings.TrimPrefix(strings.TrimSpace(tag), "v")
+	if _, err := goversion.NewVersion(tag); err != nil {
+		return "", false
+	}
+
+	return tag, true
 }

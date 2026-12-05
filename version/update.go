@@ -16,13 +16,15 @@ const (
 	fetchPeriod = 30 * time.Minute
 
 	// maxVersionResponseSize bounds the release payload the feed may return.
-	maxVersionResponseSize = 64 << 10
+	maxVersionResponseSize = 256 << 10
 )
 
 var (
-	// versionURL is the release feed polled for the latest published version. It
-	// answers with a GitHub release payload, so the version comes from its tag.
-	versionURL = "https://api.github.com/repos/haxygame-coding/AuroraNet/releases/latest"
+	// versionURL is the release feed polled for the latest published version.
+	// It lists the releases instead of asking for /releases/latest, which GitHub
+	// only answers when a non-prerelease release exists: the AuroraNet releases
+	// are published as prereleases, and the data snapshots use non-version tags.
+	versionURL = "https://api.github.com/repos/haxygame-coding/AuroraNet/releases?per_page=20"
 )
 
 // latestRelease is the part of the GitHub release payload the check reads.
@@ -170,21 +172,15 @@ func (u *Update) fetchVersion() bool {
 		return false
 	}
 
-	var release latestRelease
-	if err := json.Unmarshal(content, &release); err != nil {
+	var releases []latestRelease
+	if err := json.Unmarshal(content, &releases); err != nil {
 		log.Errorf("failed to parse the release payload: %s", err)
 		return false
 	}
 
-	tag := strings.TrimSpace(release.TagName)
-	if tag == "" {
-		log.Errorf("release payload carries no tag name")
-		return false
-	}
-
-	latestAvailable, err := goversion.NewVersion(strings.TrimPrefix(tag, "v"))
-	if err != nil {
-		log.Errorf("failed to parse the version string: %s", err)
+	latestAvailable := latestPublishedVersion(releases)
+	if latestAvailable == nil {
+		log.Errorf("release feed carries no version tag")
 		return false
 	}
 
@@ -197,6 +193,26 @@ func (u *Update) fetchVersion() bool {
 	u.latestAvailable = latestAvailable
 
 	return true
+}
+
+// latestPublishedVersion returns the highest version carried by the feed. Tags
+// that are not application versions, such as the geolite-YYYY-MM data snapshot
+// releases, are skipped. It returns nil when the feed carries no version.
+func latestPublishedVersion(releases []latestRelease) *goversion.Version {
+	var latest *goversion.Version
+
+	for _, release := range releases {
+		version, err := goversion.NewVersion(strings.TrimPrefix(strings.TrimSpace(release.TagName), "v"))
+		if err != nil {
+			continue
+		}
+
+		if latest == nil || version.GreaterThan(latest) {
+			latest = version
+		}
+	}
+
+	return latest
 }
 
 func (u *Update) checkUpdate() bool {
