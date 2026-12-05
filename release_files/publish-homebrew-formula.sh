@@ -10,8 +10,8 @@
 #                  commits Formula/auroranet.rb and pushes it
 #
 # The formula points at the release archives, so it has to run once they were
-# built. Homebrew runs on Linux, so the formula lists the Linux architectures it
-# supports; macOS is not a supported platform.
+# built. Homebrew runs on Linux, so the formula lists the Linux architecture it
+# supports; macOS and ARM are not supported platforms.
 set -euo pipefail
 
 VERSION="${1:?usage: $0 <version> <release-dir> [<tap-dir>]}"
@@ -40,8 +40,7 @@ sha256_of() {
 }
 
 LINUX_AMD64=$(sha256_of linux amd64)
-LINUX_ARM64=$(sha256_of linux arm64)
-readonly LINUX_AMD64 LINUX_ARM64
+readonly LINUX_AMD64
 
 if [ -z "$TAP_DIR" ]; then
     managed_tap=true
@@ -68,11 +67,6 @@ class Auroranet < Formula
   license "Apache-2.0"
 
   on_linux do
-    on_arm do
-      url "${ARCHIVE_BASE}/auroranet_${VERSION}_linux_arm64.tar.gz"
-      sha256 "${LINUX_ARM64}"
-    end
-
     on_intel do
       url "${ARCHIVE_BASE}/auroranet_${VERSION}_linux_amd64.tar.gz"
       sha256 "${LINUX_AMD64}"
