@@ -22,6 +22,16 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # The tag is the version. Refuse anything else, including a manual run
+      # from a branch, so no artifact can be published under a branch name.
+      - name: Validate version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+            echo "refusing to release '$GITHUB_REF_NAME': push a vMAJOR.MINOR.PATCH tag" >&2
+            exit 1
+          fi
+
       - name: Build server and clients
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
@@ -98,13 +108,20 @@ jobs:
 
           # Every image the compose templates and installers reference is built
           # here, so their tags never point at something that was not published.
+          # Only a release without a -rc suffix moves the floating tags. A
+          # release candidate stays reachable by its exact version.
+          stable=true
+          case "$VERSION" in *-*) stable=false ;; esac
+
           push_image() {
             local name="$1" dockerfile="$2" context="$3"
             local ref="ghcr.io/haxygame-coding/${name}"
+            local tags=(-t "${ref}:${VERSION}")
+            if [ "$stable" = true ]; then tags+=(-t "${ref}:latest"); fi
             docker build -f "${dockerfile}" --build-arg TARGETPLATFORM=linux/amd64 \
-              -t "${ref}:${VERSION}" -t "${ref}:latest" "${context}"
+              "${tags[@]}" "${context}"
             docker push "${ref}:${VERSION}"
-            docker push "${ref}:latest"
+            if [ "$stable" = true ]; then docker push "${ref}:latest"; fi
           }
 
           push_image auroranet-server combined/Dockerfile dist
@@ -115,10 +132,12 @@ jobs:
 
           # The client Dockerfile copies the entrypoint from the repo root, so it
           # builds from the checkout with the binary passed explicitly.
+          client_tags=(-t "ghcr.io/haxygame-coding/auroranet-client:${VERSION}")
+          if [ "$stable" = true ]; then client_tags+=(-t ghcr.io/haxygame-coding/auroranet-client:latest); fi
           docker build -f client/Dockerfile --build-arg AURORANET_BINARY=dist/linux/amd64/auroranet \
-            -t "ghcr.io/haxygame-coding/auroranet-client:${VERSION}" -t ghcr.io/haxygame-coding/auroranet-client:latest .
+            "${client_tags[@]}" .
           docker push "ghcr.io/haxygame-coding/auroranet-client:${VERSION}"
-          docker push ghcr.io/haxygame-coding/auroranet-client:latest
+          if [ "$stable" = true ]; then docker push ghcr.io/haxygame-coding/auroranet-client:latest; fi
 
       - name: Checksums and signature
         run: |
@@ -130,23 +149,47 @@ jobs:
             for f in ./*.deb ./*.pkg.tar.zst ./*.msi ./*.tar.gz; do gpg --batch --yes --armor --detach-sign "$f"; done
           fi
 
+      - name: Prepare release notes
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          major="${VERSION%%.*}"
+          minor="${VERSION#*.}"; minor="${minor%%.*}"; minor=$((10#$minor))
+          : > dist/release-body.md
+          if [ "$major" -ge 1 ]; then
+            exit 0
+          fi
+          if [ "$minor" -ge 90 ]; then
+            stage="BETA"
+            note="feature-complete for 1.0, but expect bugs and breaking changes."
+          elif [ "$minor" -ge 80 ]; then
+            stage="ALPHA"
+            note="usable end to end, but features are still missing and interfaces may change."
+          else
+            stage="PRE-ALPHA"
+            note="under active early development. Expect critical bugs, instability, and breaking changes."
+          fi
+          {
+            echo "> [!CAUTION]"
+            echo "> **${stage} RELEASE — DO NOT USE IN PRODUCTION**"
+            echo ">"
+            echo "> This software is ${note} Intended strictly for testing and homelab environments only."
+          } > dist/release-body.md
+
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/release/*
           generate_release_notes: true
-          # Every release is a prerelease, and the body is prepended to the
-          # generated notes, so the warning stays at the top of the notes.
-          prerelease: true
-          body: |
-            > [!CAUTION]
-            > **PRE-ALPHA RELEASE — DO NOT USE IN PRODUCTION**
-            >
-            > This software is under active early development. Expect critical bugs, instability, and breaking changes across upcoming updates. Intended strictly for testing and homelab environments only.
+          # A release candidate is the only kind marked as a pre-release. The
+          # stage warning comes from the previous step and is prepended to the
+          # generated notes.
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          body_path: dist/release-body.md
 
       # The tap is written with a deploy key scoped to that repository; the
       # token remains accepted for a manual run. The step is skipped rather than
       # failing the release when neither credential is set.
       - name: Publish Homebrew formula
+        if: ${{ !contains(github.ref_name, '-') }}
         env:
           HOMEBREW_TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}

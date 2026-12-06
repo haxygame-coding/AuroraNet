@@ -6,13 +6,13 @@
 #   --msi     also build the Windows MSI (needs Docker + internet)
 #   --sign    GPG-sign SHA256SUMS and every artifact
 #
-# Environment: AURORANET_VERSION (default 1.0.0), AURORANET_GHCR (default
+# Environment: AURORANET_VERSION (required, e.g. 0.73.0), AURORANET_GHCR (default
 # ghcr.io/haxygame-coding), GO, NFPM, GPG_KEY (signing key id).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 REPO_ROOT="$PWD"
-VERSION="${AURORANET_VERSION:-1.0.0}"
+VERSION="${AURORANET_VERSION:?set AURORANET_VERSION, for example 0.73.0}"
 GHCR="${AURORANET_GHCR:-ghcr.io/haxygame-coding}"
 GO="${GO:-go}"
 NFPM="${NFPM:-nfpm}"
