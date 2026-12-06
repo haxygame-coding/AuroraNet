@@ -98,9 +98,11 @@ build_images() {
     -t "$GHCR/auroranet-server:$VERSION" -t "$GHCR/auroranet-server:latest" "$BIN"
 
   step "Building the dashboard image"
+  # The dashboard lives in a sibling directory by default; override it for a
+  # different checkout layout.
   docker build -f docker/Dockerfile \
     -t "$GHCR/auroranet-dashboard:$VERSION" -t "$GHCR/auroranet-dashboard:latest" \
-    "$REPO_ROOT/../dashboard-2.98.0"
+    "${DASHBOARD_DIR:-$REPO_ROOT/../auroranet-dashboard}"
 }
 
 checksums_and_sign() {
