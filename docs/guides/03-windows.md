@@ -34,6 +34,7 @@ Installed content:
 | Configuration | `C:\ProgramData\AuroraNet\config.json` |
 | Logs | `C:\ProgramData\AuroraNet\client.log` |
 | Service | `AuroraNet` (LocalSystem, automatic startup) |
+| Command | `auroranet` on the machine `PATH` |
 
 The service is started with:
 
@@ -41,27 +42,35 @@ The service is started with:
 service run config C:\ProgramData\AuroraNet\config.json log-level info
 ```
 
-## The binary is not on PATH
+## The binary on PATH
 
-The MSI does not add `C:\Program Files\AuroraNet` to `PATH`. Two options:
+The MSI adds `C:\Program Files\AuroraNet` to the machine `PATH`, so
+`auroranet` works from any new terminal. Open a new PowerShell window after
+installing or upgrading: a session that was already open keeps the environment
+it started with.
 
-**Option A: use the full path** in every command:
+If `auroranet` is still not recognized, check the entry:
+
+```powershell
+$env:Path -split ';' | Select-String 'AuroraNet'
+```
+
+When it is missing (for example after installing an older MSI), add it once as
+administrator, without creating a duplicate:
+
+```powershell
+$dir = 'C:\Program Files\AuroraNet'
+$machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+if ($machine -split ';' -notcontains $dir) {
+  [Environment]::SetEnvironmentVariable('Path', "$machine;$dir", 'Machine')
+}
+```
+
+The full path always works as a fallback:
 
 ```powershell
 & "C:\Program Files\AuroraNet\auroranet.exe" version
 ```
-
-**Option B: add the directory to PATH** (once, as administrator):
-
-```powershell
-[Environment]::SetEnvironmentVariable(
-  "Path",
-  [Environment]::GetEnvironmentVariable("Path", "Machine") + ";C:\Program Files\AuroraNet",
-  "Machine"
-)
-```
-
-Close and reopen PowerShell. `auroranet` is then recognized.
 
 ## Join a network
 
@@ -81,8 +90,8 @@ Or with the full path:
   --setup-key <KEY>
 ```
 
-If `auroranet` is not recognized, PATH has not been refreshed: reopen the
-terminal or use the full path.
+If `auroranet` is not recognized, reopen the terminal, or use the full path
+above.
 
 The `--management-url` option is required as long as the compiled default
 (`https://api.aurora-net.org`) does not resolve to your server.

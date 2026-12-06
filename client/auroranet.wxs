@@ -19,6 +19,10 @@
           <Component Id="AuroraNetFiles" Guid="db3165de-cc6e-4922-8396-9d892950e23e" Win64="yes">
             <File Id="auroranet.exe" Source="dist/auroranet-windows-amd64/auroranet.exe" KeyPath="yes" />
             <File Id="wintun.dll" Source="dist/auroranet-windows-amd64/wintun.dll" />
+            <!-- Put the command on PATH for the whole machine; removed on
+                 uninstall. The NSIS installer does the same. -->
+            <Environment Id="UpdatePath" Name="PATH" Value="[INSTALLDIR]"
+                         Permanent="no" Part="last" Action="set" System="yes" />
 
             <ServiceInstall Id="AuroraNetService"
                             Name="AuroraNet"

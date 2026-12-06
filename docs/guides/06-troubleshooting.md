@@ -148,14 +148,15 @@ sudo auroranet up ... --mtu 1280
 
 ### `auroranet` is not recognized
 
-The MSI does not add the directory to PATH. Use:
+The MSI adds `C:\Program Files\AuroraNet` to the machine `PATH`, but a terminal
+opened before the installation keeps its old environment. Reopen PowerShell.
+If the command is still missing, check the entry and use the full path as a
+fallback (see [Windows client](03-windows.md)):
 
 ```powershell
+$env:Path -split ';' | Select-String 'AuroraNet'
 & "C:\Program Files\AuroraNet\auroranet.exe" status
 ```
-
-or add `C:\Program Files\AuroraNet` to PATH (see
-[Windows client](03-windows.md)).
 
 ### The service does not start
 
