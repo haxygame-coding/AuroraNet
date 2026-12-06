@@ -143,14 +143,16 @@ jobs:
             >
             > This software is under active early development. Expect critical bugs, instability, and breaking changes across upcoming updates. Intended strictly for testing and homelab environments only.
 
-      # The tap only exists once HOMEBREW_TAP_GITHUB_TOKEN can write to it; the
-      # step is skipped rather than failing the release when it is absent.
+      # The tap is written with a deploy key scoped to that repository; the
+      # token remains accepted for a manual run. The step is skipped rather than
+      # failing the release when neither credential is set.
       - name: Publish Homebrew formula
         env:
+          HOMEBREW_TAP_DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
         run: |
-          if [ -z "$HOMEBREW_TAP_GITHUB_TOKEN" ]; then
-            echo "::notice::HOMEBREW_TAP_GITHUB_TOKEN is not set, skipping the Homebrew tap update"
+          if [ -z "$HOMEBREW_TAP_DEPLOY_KEY" ] && [ -z "$HOMEBREW_TAP_GITHUB_TOKEN" ]; then
+            echo "::notice::no Homebrew tap credential is set, skipping the Homebrew tap update"
             exit 0
           fi
           bash release_files/publish-homebrew-formula.sh "${GITHUB_REF_NAME#v}" dist/release

@@ -6,8 +6,9 @@
 #   <version>      version without the leading "v"
 #   <release-dir>  directory holding auroranet_<version>_<os>_<arch>.tar.gz
 #   <tap-dir>      existing checkout of the tap; when omitted the script clones
-#                  haxygame-coding/homebrew-tap with HOMEBREW_TAP_GITHUB_TOKEN,
-#                  commits Formula/auroranet.rb and pushes it
+#                  haxygame-coding/homebrew-tap with HOMEBREW_TAP_DEPLOY_KEY (a
+#                  write deploy key) or HOMEBREW_TAP_GITHUB_TOKEN, commits
+#                  Formula/auroranet.rb and pushes it
 #
 # The formula points at the release archives, so it has to run once they were
 # built. Homebrew runs on Linux, so the formula lists the Linux architecture it
@@ -21,6 +22,7 @@ TAP_DIR="${3:-}"
 readonly OWNER="haxygame-coding"
 readonly TAP_REPO="homebrew-tap"
 readonly TAP_URL="https://github.com/${OWNER}/${TAP_REPO}.git"
+readonly TAP_SSH_URL="git@github.com:${OWNER}/${TAP_REPO}.git"
 readonly FORMULA_PATH="Formula/auroranet.rb"
 readonly ARCHIVE_BASE="https://github.com/${OWNER}/AuroraNet/releases/download/v${VERSION}"
 
@@ -44,17 +46,30 @@ readonly LINUX_AMD64
 
 if [ -z "$TAP_DIR" ]; then
     managed_tap=true
+    TAP_DIR="$(mktemp -d)/tap"
     token="${HOMEBREW_TAP_GITHUB_TOKEN:-}"
-    if [ -z "$token" ]; then
-        echo "HOMEBREW_TAP_GITHUB_TOKEN is not set" >&2
+    deploy_key="${HOMEBREW_TAP_DEPLOY_KEY:-}"
+
+    if [ -n "$deploy_key" ]; then
+        # A write deploy key is scoped to the tap and cannot touch any other
+        # repository. GIT_SSH_COMMAND takes a path, so the key goes through a
+        # temporary file that only this process can read.
+        key_file="$(mktemp)"
+        trap 'rm -f "$key_file"' EXIT
+        printf '%s\n' "$deploy_key" >"$key_file"
+        chmod 600 "$key_file"
+        export GIT_SSH_COMMAND="ssh -i '$key_file' -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+        git clone --depth 1 "$TAP_SSH_URL" "$TAP_DIR"
+    elif [ -n "$token" ]; then
+        # The token goes through a credential helper so it never appears in the
+        # clone URL, which git prints in error messages.
+        helper="!f() { echo username=x-access-token; echo password=${token}; }; f"
+        git -c "credential.helper=${helper}" clone --depth 1 "$TAP_URL" "$TAP_DIR"
+        git -C "$TAP_DIR" config credential.helper "$helper"
+    else
+        echo "set HOMEBREW_TAP_DEPLOY_KEY or HOMEBREW_TAP_GITHUB_TOKEN" >&2
         exit 1
     fi
-    TAP_DIR="$(mktemp -d)/tap"
-    # The token goes through a credential helper so it never appears in the
-    # clone URL, which git prints in error messages.
-    helper="!f() { echo username=x-access-token; echo password=${token}; }; f"
-    git -c "credential.helper=${helper}" clone --depth 1 "$TAP_URL" "$TAP_DIR"
-    git -C "$TAP_DIR" config credential.helper "$helper"
 fi
 
 mkdir -p "$TAP_DIR/$(dirname "$FORMULA_PATH")"
