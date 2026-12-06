@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Built with msitools wixl (WiX 3 schema) so the MSI can be produced on
-     Linux. @VERSION@ is replaced by packaging/build-release.sh. -->
+     Linux. @VERSION@ is replaced by the mapped numeric package version. -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*"
            Name="AuroraNet"

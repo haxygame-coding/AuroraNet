@@ -32,6 +32,18 @@ jobs:
             exit 1
           fi
 
+      # Package formats spell a release candidate differently; the mapping is
+      # shared with packaging/build-release.sh.
+      - name: Map package versions
+        run: |
+          source packaging/version-map.sh
+          map_version "${GITHUB_REF_NAME#v}"
+          {
+            echo "DEB_VERSION=$DEB_VERSION"
+            echo "ARCH_VERSION=$ARCH_VERSION"
+            echo "MSI_VERSION=$MSI_VERSION"
+          } >> "$GITHUB_ENV"
+
       - name: Build server and clients
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
@@ -67,21 +79,19 @@ jobs:
 
       - name: Build Debian package
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
           go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
-          sed -e "s|\${AURORANET_VERSION}|$VERSION|" \
+          sed -e "s|\${AURORANET_VERSION}|$DEB_VERSION|" \
               -e "s|\${AURORANET_BINARY}|$PWD/dist/auroranet-linux-amd64|" \
               packaging/nfpm.yaml > dist/nfpm-resolved.yaml
           "$(go env GOPATH)/bin/nfpm" package --config dist/nfpm-resolved.yaml \
-            --packager deb --target "dist/release/auroranet_${VERSION}_amd64.deb"
+            --packager deb --target "dist/release/auroranet_${DEB_VERSION}_amd64.deb"
 
       - name: Build Arch package
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
           cp dist/auroranet-linux-amd64 LICENSE packaging/arch/
           cp packaging/README.md packaging/arch/README.md
           docker run --rm -v "$PWD:/src" -w /src/packaging/arch archlinux:latest bash -lc "
-            sed -i 's|^pkgver=.*|pkgver=${VERSION}|' PKGBUILD &&
+            sed -i 's|^pkgver=.*|pkgver=${ARCH_VERSION}|' PKGBUILD &&
             pacman -Sy --noconfirm --quiet base-devel >/dev/null &&
             useradd -m builder && chown -R builder:builder /src/packaging/arch &&
             su builder -c 'makepkg --nodeps --noconfirm'"
@@ -92,7 +102,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           curl -fsSL https://www.wintun.net/builds/wintun-0.14.1.zip -o /tmp/wintun.zip
           unzip -j -o /tmp/wintun.zip '*/bin/amd64/wintun.dll' -d dist/auroranet-windows-amd64 >/dev/null
-          sed "s|@VERSION@|$VERSION|" client/auroranet.wxs > dist/auroranet-msi.wxs
+          sed "s|@VERSION@|$MSI_VERSION|" client/auroranet.wxs > dist/auroranet-msi.wxs
           docker run --rm -v "$PWD:/src" -v "$PWD/dist/auroranet-msi.wxs:/tmp/auroranet.wxs:ro" \
             -w /src archlinux:latest bash -lc "
               pacman -Sy --noconfirm --quiet msitools >/dev/null &&

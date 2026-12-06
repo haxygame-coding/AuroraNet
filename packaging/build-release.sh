@@ -6,13 +6,20 @@
 #   --msi     also build the Windows MSI (needs Docker + internet)
 #   --sign    GPG-sign SHA256SUMS and every artifact
 #
-# Environment: AURORANET_VERSION (required, e.g. 0.73.0), AURORANET_GHCR (default
-# ghcr.io/haxygame-coding), GO, NFPM, GPG_KEY (signing key id).
+# Environment: AURORANET_VERSION (required, e.g. 0.73.0 or 0.73.0-rc.1),
+# AURORANET_GHCR (default ghcr.io/haxygame-coding), GO, NFPM, GPG_KEY (signing
+# key id).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 REPO_ROOT="$PWD"
 VERSION="${AURORANET_VERSION:?set AURORANET_VERSION, for example 0.73.0}"
+if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+  echo "invalid AURORANET_VERSION '$VERSION': expected MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N" >&2
+  exit 2
+fi
+source packaging/version-map.sh
+map_version "$VERSION"
 GHCR="${AURORANET_GHCR:-ghcr.io/haxygame-coding}"
 GO="${GO:-go}"
 NFPM="${NFPM:-nfpm}"
@@ -55,11 +62,11 @@ build_deb() {
   # nfpm does not expand environment variables inside contents.src, so resolve
   # the config into a temporary copy first.
   local cfg="$BIN/nfpm-resolved.yaml"
-  sed -e "s|\${AURORANET_VERSION}|$VERSION|g" \
+  sed -e "s|\${AURORANET_VERSION}|$DEB_VERSION|g" \
       -e "s|\${AURORANET_BINARY}|$BIN/auroranet-linux-amd64|g" \
       packaging/nfpm.yaml > "$cfg"
   "$NFPM" package --config "$cfg" --packager deb \
-    --target "$DIST/auroranet_${VERSION}_amd64.deb"
+    --target "$DIST/auroranet_${DEB_VERSION}_amd64.deb"
 }
 
 build_arch() {
@@ -68,8 +75,8 @@ build_arch() {
   cp "$BIN/auroranet-linux-amd64" "$work/auroranet-linux-amd64"
   cp "$REPO_ROOT/LICENSE" "$work/LICENSE"
   cp "$REPO_ROOT/packaging/README.md" "$work/README.md"
-  ( cd "$work" && sed -i "s|^pkgver=.*|pkgver=$VERSION|" PKGBUILD && makepkg --force --nodeps --noconfirm >/dev/null )
-  cp "$work"/auroranet-"$VERSION"-1-x86_64.pkg.tar.zst "$DIST"/
+  ( cd "$work" && sed -i "s|^pkgver=.*|pkgver=$ARCH_VERSION|" PKGBUILD && makepkg --force --nodeps --noconfirm >/dev/null )
+  cp "$work"/auroranet-"$ARCH_VERSION"-1-x86_64.pkg.tar.zst "$DIST"/
   rm -f "$work/auroranet-linux-amd64" "$work/LICENSE" "$work/README.md" "$work"/*.pkg.tar.zst
 }
 
@@ -84,10 +91,10 @@ build_msi() {
     rm -rf "$tmp"
   fi
   # wixl (msitools) builds WiX 3 schema MSIs on Linux, including ServiceInstall.
-  sed "s|@VERSION@|$VERSION|" client/auroranet.wxs > "$BIN/auroranet-msi.wxs"
+  sed "s|@VERSION@|$MSI_VERSION|" client/auroranet.wxs > "$BIN/auroranet-msi.wxs"
   docker run --rm -v "$REPO_ROOT:/src" -v "$BIN/auroranet-msi.wxs:/tmp/auroranet.wxs:ro" \
     -w /src archlinux:latest \
-    bash -lc 'pacman -Sy --noconfirm --quiet msitools >/dev/null 2>&1 && wixl -o dist/release/auroranet_'$VERSION'_windows_amd64.msi /tmp/auroranet.wxs'
+    bash -lc 'pacman -Sy --noconfirm --quiet msitools >/dev/null 2>&1 && wixl -o dist/release/auroranet_'"$VERSION"'_windows_amd64.msi /tmp/auroranet.wxs'
 }
 
 build_images() {
@@ -107,7 +114,7 @@ build_images() {
 
 checksums_and_sign() {
   step "Writing checksums"
-  ( cd "$DIST" && sha256sum *.deb *.pkg.tar.zst *.msi > SHA256SUMS
+  ( cd "$DIST" && sha256sum ./*.deb ./*.pkg.tar.zst ./*.msi > SHA256SUMS
     sha256sum -c SHA256SUMS >/dev/null )
 
   if [[ "$DO_SIGN" == "1" ]]; then
