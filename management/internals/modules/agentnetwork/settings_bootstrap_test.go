@@ -80,7 +80,7 @@ func ptrTo[T any](v T) *T { return &v }
 // proxy with private capabilities reports, nil an unreported one.
 func (f *bootstrapFixture) seedProxy(t *testing.T, proxyID, accountID, clusterAddr string, private *bool) {
 	t.Helper()
-	f.seedProxyAt(t, proxyID, accountID, clusterAddr, private, time.Now().UTC())
+	f.seedProxyAt(t, proxyID, accountID, clusterAddr, private, time.Now())
 }
 
 // seedProxyAt is seedProxy with an explicit last-seen, for cases that need a
@@ -307,7 +307,7 @@ func TestCreateSettingsRejectsOfflineCluster(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f := newBootstrapFixture(t)
 			f.seedProxyAt(t, "proxy1", "", "offline.example.com", private,
-				time.Now().UTC().Add(-time.Hour))
+				time.Now().Add(-time.Hour))
 			f.expectPermission("account1", "user1", modules.AgentNetworkSettings, operations.Create, true)
 
 			_, err := f.createSettings(ctx, "account1", "user1", "offline.example.com", "")
@@ -404,9 +404,9 @@ func TestCreateSettingsRejectsForeignCluster(t *testing.T) {
 		spelling string
 		lastSeen time.Time
 	}{
-		"live":            {"byop.account2.example.com", time.Now().UTC()},
-		"offline":         {"byop.account2.example.com", time.Now().UTC().Add(-time.Hour)},
-		"spelled in caps": {"BYOP.Account2.Example.com", time.Now().UTC()},
+		"live":            {"byop.account2.example.com", time.Now()},
+		"offline":         {"byop.account2.example.com", time.Now().Add(-time.Hour)},
+		"spelled in caps": {"BYOP.Account2.Example.com", time.Now()},
 	}
 	for name, tc := range cases {
 		t.Run("labeled "+name, func(t *testing.T) {

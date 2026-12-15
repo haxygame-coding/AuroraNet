@@ -286,7 +286,7 @@ func TestConsumptionHandler_PopulatedAccountListsRows(t *testing.T) {
 func seedSharedPrivateCluster(t *testing.T, st store.Store, clusterAddr string) {
 	t.Helper()
 	private := true
-	now := time.Now().UTC()
+	now := time.Now()
 	require.NoError(t, st.SaveProxy(context.Background(), &rpproxy.Proxy{
 		ID:             "shared-proxy-" + clusterAddr,
 		SessionID:      "shared-session",
