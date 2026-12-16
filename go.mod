@@ -100,8 +100,9 @@ require (
 	github.com/petermattis/goid v0.0.0-20250303134427-723919f7f203
 	github.com/pion/logging v0.2.4
 	github.com/pion/randutil v0.1.0
-	github.com/pion/stun/v3 v3.1.0
+	github.com/pion/stun/v3 v3.1.7
 	github.com/pion/transport/v3 v3.1.1
+	github.com/pion/transport/v4 v4.1.3
 	github.com/pion/turn/v4 v4.1.1
 	github.com/pires/go-proxyproto v0.11.0
 	github.com/pkg/sftp v1.13.9

@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/pion/transport/v3"
-	"github.com/pion/transport/v3/stdnet"
+	"github.com/pion/transport/v4"
+	"github.com/pion/transport/v4/stdnet"
 
 	"github.com/netbirdio/netbird/client/iface/netstack"
 )
