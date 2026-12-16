@@ -114,6 +114,12 @@ func TestAffectedPeers_ZoneGroupUpdate_NewMemberReceivesZone(t *testing.T) {
 		updateManager.CloseChannel(ctx, peer3.ID)
 	})
 
+	// The setup changes above dispatch asynchronously and can land after the
+	// channels open, so drop them before the test acts.
+	drainPeerUpdates(updMsg1)
+	drainPeerUpdates(updMsg2)
+	drainPeerUpdates(updMsg3)
+
 	zoneGroup.Peers = []string{peer1.ID, peer2.ID}
 	require.NoError(t, manager.UpdateGroup(ctx, accountID, userID, zoneGroup))
 
