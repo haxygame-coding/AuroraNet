@@ -1,0 +1,41 @@
+name: Dependabot alert to discord
+
+on:
+  dependabot_alert:
+    types: [created, reopened]
+
+jobs:
+  notify_discord:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send discord notificqtion
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PKG_NAME: ${{ github.event.alert.security_vulnerability.package.name }}
+          SEVERITY: ${{ github.event.alert.security_vulnerability.severity }}
+          SUMMARY: ${{ github.event.alert.security_advisory.summary }}
+          ALERT_URL: ${{ github.event.alert.html_url }}
+        run: |
+          curl -H "Content-Type: application/json" \
+          -X POST \
+          -d "{
+            \"embeds\": [{
+              \"title\": \"New Dependabot Alert On AuroraNet : $PKG_NAME\",
+              \"description\": \"$SUMMARY\",
+              \"url\": \"$ALERT_URL\",
+              \"color\": 15158332,
+              \"fields\": [
+                {
+                  \"name\": \"Dépôt\",
+                  \"value\": \"${{ github.repository }}\",
+                  \"inline\": true
+                },
+                {
+                  \"name\": \"Sévérité\",
+                  \"value\": \"$SEVERITY\",
+                  \"inline\": true
+                }
+              ]
+            }]
+          }" \
+          "$DISCORD_WEBHOOK"
